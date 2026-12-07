@@ -1,151 +1,70 @@
-# Publicação na VPS sem Docker
+# Publicação segura na VPS
 
-O domínio público é `https://mcnwly.com.br/bingo/`. O Nginx atende os arquivos estáticos, encaminha `/bingo/api` e `/bingo/hubs` para a API local e preserva o suporte a SignalR. O deploy publica diretamente em `/opt/bingo/api` e `/opt/bingo/frontend`, no mesmo padrão do AssinaFlux.
+## Ambiente provisionado
 
-## Responsabilidades e limites do ambiente
+Ubuntu 24.04 LTS ARM64, runtime ASP.NET Core 10, PostgreSQL (ou PgBouncer local), Nginx e rsync. O runner usa .NET 10 e Node.js 22. Este procedimento não provisiona nem modifica a VPS automaticamente.
 
-| Componente | Responsabilidade | Não deve fazer |
-| --- | --- | --- |
-| Nginx | TLS, cabeçalhos de segurança, arquivos estáticos, proxy REST e WebSocket do SignalR. | Expor PostgreSQL, PgBouncer ou a porta interna da API. |
-| `bingo-api.service` | Executar a API em `127.0.0.1:5138`, aplicar migrations no início e reiniciar após falha. | Conter segredos no arquivo unit ou executar como `root`. |
-| PostgreSQL | Fonte persistente de eventos, cartelas, sorteios e auditoria. | Ser recriado ou limpo como forma de resolver migration/erro de deploy. |
-| PgBouncer | Pool local de conexões entre API e PostgreSQL. | Criar usuário/banco ou ficar exposto à internet. |
-| GitHub Actions | Validar CI, publicar artefatos versionados e reiniciar a API. | Substituir backup, observação pós-deploy ou revisão da migration. |
+| Caminho | Proprietário | Permissão | Uso |
+| --- | --- | --- | --- |
+| /opt/bingo | root:root | 755 | Diretório pai |
+| /opt/bingo/api | bingo-deploy:bingo-deploy | 755 | Binários |
+| /opt/bingo/frontend | bingo-deploy:bingo-deploy | 755 | Conteúdo estático |
+| /opt/bingo/.env | root:root | 600 | Ambiente lido pelo systemd |
+| /var/lib/bingo | bingo:bingo | 700 | Estado persistente |
 
-Os endpoints `/healthz` e `/readyz` são atendidos pela API na raiz da porta local, e **não** são encaminhados pelo arquivo Nginx atual. Para a VPS, execute-os em `http://127.0.0.1:5138`; não os torne públicos sem necessidade e sem definir política de acesso/monitoramento.
+O administrador mantém o provisionamento existente. O usuário bingo não precisa ler o .env: systemd carrega o ambiente antes de trocar a identidade do processo. Não conceder acesso ao .env ao usuário de publicação. A unit de referência usa HOME=/var/lib/bingo, StateDirectory e as restrições de sandbox da produção. Não substituir a unit ativa sem revisão administrativa.
 
-## Preparação única da VPS
+Manter API em http://127.0.0.1:5138, AllowedHosts=mcnwly.com.br;www.mcnwly.com.br, cookies __Secure- com Path=/bingo, BingoJwtKey persistente, origens HTTPS autorizadas e Database__EnsureDatabaseExists=false. O banco deve existir previamente; a aplicação não deve precisar de privilégios administrativos do sistema operacional.
 
-Instale .NET SDK/runtime 10, Nginx, PostgreSQL, `rsync` e Certbot. Crie os diretórios de publicação usados pelo usuário `ubuntu`:
+## CI e identificação da versão
 
-```bash
-sudo install -d -o ubuntu -g ubuntu /opt/bingo/frontend /opt/bingo/api
-```
+CI preserva restore, testes/build .NET, auditoria NuGet, npm ci, auditoria npm, ESLint, typecheck, typeformat, testes e build. Pode ser executado manualmente; filtros incluem workflows, actions locais e configurações compartilhadas.
 
-Crie o usuário e o banco diretamente no PostgreSQL, não pelo PgBouncer. A API de produção se conecta ao pooler local na porta `6432` e não executa bootstrap de banco:
+Release resolve HEAD^{commit}, incluindo tags anotadas, consulta ci.yml com repositório e SHA explícitos, exige CI aprovado e fixa o checkout subsequente nesse SHA. Execute CI manualmente no commit caso os filtros tenham impedido uma execução automática. Atualize Version da API seguindo SemVer; uma tag selecionada deve corresponder à versão. Uma tag existente precisa apontar para o mesmo commit. AssemblyVersion e FileVersion usam X.Y.Z.0; InformationalVersion e RELEASE registram o commit efetivo. Publicação linux-arm64 framework-dependent, tar.gz e SHA256 são preservados. Nenhum push, tag ou deploy deve ser disparado sem autorização.
 
-```bash
-sudo -u postgres psql -p 5432
-```
+## Secrets do ambiente production
 
-No prompt do PostgreSQL:
+Configure VPS_HOST, VPS_PORT (obrigatório, sem fallback), VPS_USER=bingo-deploy, VPS_SSH_KEY, VPS_SSH_PASSPHRASE e VPS_KNOWN_HOSTS. Obtenha a chave pública do host por canal administrativo confiável e valide sua fingerprint fora do pipeline. Para porta não padrão, known_hosts deve identificar [host]:porta. Não estabelecer confiança com ssh-keyscan.
 
-```sql
-CREATE ROLE bingo LOGIN PASSWORD 'defina-uma-senha-forte';
-CREATE DATABASE bingo OWNER bingo;
-```
+O workflow inicia ssh-agent, usa SSH_ASKPASS com a passphrase apenas no ambiente e fornece a chave via stdin ao ssh-add, sem arquivo de chave privada. Depois remove as variáveis sensíveis. O wrapper SSH exige BatchMode=yes, StrictHostKeyChecking=yes, known_hosts fornecido e a mesma porta em todas as conexões. Um trap encerra o agente e remove arquivos temporários ao sair, inclusive em falhas normais. Encerramento forçado do runner pode impedir traps; runners hospedados são efêmeros.
 
-Registre o banco e o usuário `bingo` na configuração existente do PgBouncer, seguindo o mesmo método de autenticação usado pelo AssinaFlux. Depois recarregue o pooler:
+## Publicação e sudoers
+
+Os destinos devem existir, ser diretórios reais, graváveis e pertencer a bingo-deploy:bingo-deploy com modo 755. O rsync não usa sudo, não preserva owner/group e não copia dispositivos especiais, links simbólicos ou arquivos conhecidos de segredos. Diretórios recebem 755; arquivos recebem leitura para serviços, escrita somente para o proprietário e execução quando necessária. Exclusões protegem .env e formatos de chaves também contra --delete. O --delete fica restrito a /opt/bingo/api/ e /opt/bingo/frontend/. /opt/bingo/.env e /var/lib/bingo nunca são sincronizados.
+
+As únicas operações privilegiadas do deploy são:
 
 ```bash
-sudo systemctl reload pgbouncer
+sudo -n /usr/bin/systemctl restart bingo-api.service
+sudo -n /usr/bin/systemctl is-active bingo-api.service
 ```
 
-Copie `api.env.example` para `/opt/bingo/.env`, preencha os segredos e limite a leitura ao usuário de publicação:
+O sudoers deve permitir exatamente esses comandos sem senha. Não há dependência de journalctl privilegiado. Instalação de ferramentas e manutenção de permissões são tarefas administrativas fora do deploy.
+
+A cópia direta com rsync não é atômica: API e frontend podem ficar temporariamente inconsistentes e falhas podem deixar arquivos parcialmente atualizados. Agendar janela sem sorteio em andamento. Não há rollback automático nem diretórios versionados; conservar pacotes e backups restauráveis. Reverter binários exige avaliar compatibilidade com migrations já aplicadas. Nunca apagar banco ou estado para corrigir publicação.
+
+## Inicialização, saúde e proxy
+
+MigrateAsync é aguardado antes de app.Run; falhas abortam a inicialização. Não há serviço adicional de migrations. Revisar migrations e obter backup validado por procedimento administrativo antes da release. A tarefa de adequação não executa migrations em produção.
+
+GET /health/live retorna 200 enquanto a API responde. GET /health/ready executa o Health Check de conectividade PostgreSQL e retorna 200 ou 503. Como o servidor só inicia após migrations, readiness também pressupõe inicialização concluída. /healthz e /readyz permanecem como aliases. Respostas não incluem detalhes de conexão e são anônimas. AllowedHosts continua sendo aplicado.
 
 ```bash
-sudo cp deploy/vps/api.env.example /opt/bingo/.env
-sudo chown ubuntu:ubuntu /opt/bingo/.env
-sudo chmod 600 /opt/bingo/.env
+curl --fail --silent --show-error --max-time 5 -H "Host: mcnwly.com.br" http://127.0.0.1:5138/health/ready
 ```
 
-Gere `BingoJwtKey` com pelo menos 32 bytes aleatórios (por exemplo, `openssl rand -base64 48`). Em produção, mantenha também `Authentication__CookiePath=/bingo`, as duas origens HTTPS em `Cors__AllowedOrigins__0` e `Cors__AllowedOrigins__1`, e os hosts em `AllowedHosts`, como no arquivo de exemplo. A API não inicia em produção sem a chave JWT.
+Após reiniciar, o workflow faz até 30 tentativas com curl limitado a 5 segundos e intervalo de 2 segundos, exigindo serviço ativo e HTTP exatamente 200. HTTP 400, 404 e redirecionamentos falham. GitHub Release só é criada/atualizada após sucesso; uma falha não desfaz a cópia nem remove uma release anterior.
 
-O arquivo de Nginx fornecido já referencia o certificado de `mcnwly.com.br`. Antes de ativá-lo, obtenha o certificado. Se a porta 80 estiver livre, uma opção é usar o modo standalone:
+TLS termina no Nginx. ForwardedHeaders aceita apenas proxies loopback explícitos e um salto, antes de autenticação e redirecionamento HTTPS. A porta HTTPS explícita é 443; Health Checks internos não são redirecionados. Nginx deve sobrescrever X-Forwarded-Proto e encaminhar Host/X-Forwarded-For, como na configuração de referência. Não houve alteração no Nginx nem exposição pública dos Health Checks.
 
-```bash
-sudo certbot certonly --standalone -d mcnwly.com.br -d www.mcnwly.com.br
-```
+## SignalR, cookies e persistência
 
-Em seguida, instale a unidade e a configuração Nginx, validando ambas antes de ativá-las:
+VITE_API_URL=/bingo e VITE_BASE_PATH=/bingo/ são preservados: HTTP combina /bingo com /api/... e SignalR com /hubs/bingo; o proxy remove /bingo. Cookies continuam HttpOnly, Secure em produção e SameSite=Strict. SignalR mantém eventos, WebSockets e recarga por API após reconexão. O hook existente não reinscreve explicitamente o grupo após reconexão; validar esse cenário em ensaio antes da publicação, pois associações de grupo não sobrevivem a uma nova conexão. Não foi alterado comportamento de negócio nesta adequação.
 
-```bash
-sudo cp deploy/vps/bingo-api.service /etc/systemd/system/bingo-api.service
-sudo cp deploy/vps/mcnwly.com.br.nginx.conf /etc/nginx/sites-available/mcnwly.com.br
-sudo ln -s /etc/nginx/sites-available/mcnwly.com.br /etc/nginx/sites-enabled/mcnwly.com.br
-sudo systemctl daemon-reload
-sudo nginx -t
-sudo systemctl enable bingo-api
-sudo systemctl reload nginx
-```
+A inspeção não encontrou gravações de negócio em binários ou HOME antigo. QR Codes/cartelas usam os fluxos existentes sem introdução de escrita em disco. Arquivos temporários futuros devem respeitar PrivateTmp; persistência futura deve ser configurável dentro de /var/lib/bingo.
 
-A configuração Nginx incluída já contém os blocos `listen 443 ssl`, HSTS, CSP e outros cabeçalhos de proteção. Após copiá-la, valide com `sudo nginx -t` antes de recarregar. Não exponha a porta da API (`5138`) ou do PgBouncer (`6432`) na internet; ambas devem continuar vinculadas a `127.0.0.1`. A API recebe `X-Forwarded-Proto` do Nginx e, por isso, reconhece corretamente a requisição HTTPS.
+Data Protection mantém a descoberta padrão do key ring em /var/lib/bingo/.aspnet/DataProtection-Keys por HOME. Não foram alterados ApplicationName, discriminador da aplicação ou configuração do key ring; preservar WorkingDirectory=/opt/bingo/api e o conjunto existente. Não apagar, substituir ou versionar chaves entre reinícios. O aviso de ausência de criptografia das chaves em repouso permanece: proteção atual depende de permissões e segurança do host/backups; certificados ou segredos adicionais exigem decisão específica. A autenticação atual usa JWT em cookie, cuja continuidade também depende de preservar BingoJwtKey.
 
-### Pré-checagem antes do primeiro deploy
+## Verificação operacional e recuperação
 
-Execute estas verificações antes de criar a primeira release:
-
-```bash
-sudo systemctl status postgresql pgbouncer nginx --no-pager
-sudo -u postgres psql -p 5432 -d bingo -c "SELECT current_database(), current_user;"
-sudo test -r /opt/bingo/.env && sudo stat -c '%a %U:%G %n' /opt/bingo/.env
-sudo nginx -t
-```
-
-O arquivo de ambiente deve aparecer com permissão `600` e dono `ubuntu`. Confira, sem copiar os valores para terminal/log, que `BingoJwtKey`, `DBBingoUser`, `DBBingoPass`, `ConnectionStrings__Bingo`, `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1`, `Authentication__CookiePath` e `Database__EnsureDatabaseExists=false` foram preenchidos. A última configuração impede que a aplicação tente criar banco em produção; o banco e o usuário devem existir previamente.
-
-Faça um backup restaurável **antes** de toda release que contenha migration:
-
-```bash
-backup_dir=/var/backups/bingo
-sudo install -d -o ubuntu -g ubuntu "$backup_dir"
-pg_dump -h 127.0.0.1 -p 6432 -U bingo -Fc -d bingo -f "$backup_dir/bingo-$(date +%F-%H%M%S).dump"
-```
-
-Proteja o diretório de backup, valide periodicamente uma restauração em banco isolado e defina retenção conforme a política da empresa. Um dump criado não equivale a um backup validado.
-
-## Segredos e variáveis do GitHub
-
-Configure os secrets `VPS_HOST`, `VPS_PORT`, `VPS_USER` e `VPS_SSH_KEY`, seguindo o mesmo padrão do AssinaFlux. O usuário da VPS precisa ter escrita em `/opt/bingo/frontend` e `/opt/bingo/api`, além de permissão restrita de `sudo systemctl restart bingo-api`.
-
-## Release
-
-Atualize `<Version>` em `BingoCompany.Api/BingoCompany.Api.csproj`, execute as validações e publique uma tag com exatamente a mesma versão:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-O workflow só continua se o CI tiver sido aprovado para o mesmo commit, a tag tiver o formato `vX.Y.Z` e corresponder exatamente ao `<Version>` da API. Após publicar os artefatos em `/opt/bingo`, ele reinicia a API, anexa os pacotes e seus hashes SHA-256 à GitHub Release.
-
-## Validação pós-publicação
-
-Assim que o workflow concluir, valide a publicação em camadas. Não considere a release concluída apenas porque o processo de cópia terminou.
-
-```bash
-sudo systemctl status bingo-api --no-pager
-sudo journalctl -u bingo-api -n 150 --no-pager
-curl --fail --silent --show-error http://127.0.0.1:5138/healthz
-curl --fail --silent --show-error http://127.0.0.1:5138/readyz
-curl --fail --silent --show-error --location https://mcnwly.com.br/bingo/
-curl --fail --silent --show-error --location https://mcnwly.com.br/bingo/api/application/info
-```
-
-Interprete os checks desta forma:
-
-- `healthz` confirma que o processo ASP.NET responde; ele não valida banco.
-- `readyz` confirma que a API consegue conectar ao PostgreSQL; se falhar, não libere o uso do sistema.
-- A URL pública confirma TLS, Nginx e o frontend. O endpoint `application/info` confirma o caminho do proxy REST.
-- Para SignalR, faça um teste manual no navegador: abra uma página pública do evento, inicie uma rodada de ensaio e confirme que telão e operação recebem a atualização. Esse teste detecta problema de WebSocket/proxy que um `curl` não cobre.
-
-Em seguida, verifique no navegador: login de organizador, criação/consulta de cartela em conta de teste, marcação compatível com o modo escolhido, atualização do telão e auditoria. Não use dados pessoais reais para o teste técnico.
-
-## Procedimento de incidente e recuperação
-
-### API não inicia ou `readyz` falha
-
-1. Preserve as evidências: anote versão da tag, horário e saída de `systemctl status`/`journalctl`.
-2. Verifique conectividade local com PostgreSQL/PgBouncer e a presença das variáveis em `/opt/bingo/.env`; não imprima segredos em tickets, chat ou logs.
-3. Verifique se a migration da release foi aplicada e se a incompatibilidade é de aplicação, banco ou configuração.
-4. Mantenha o tráfego bloqueado se `readyz` falhar. Reiniciar repetidamente não corrige credencial, migration ou indisponibilidade do banco.
-
-### Reverter uma release
-
-Reverter arquivos da API pode ser seguro somente quando a migration já aplicada for compatível com a versão anterior. **Nunca** execute rollback/destruição de schema por impulso. Primeiro, avalie a migration e restaure o tráfego apenas para uma versão comprovadamente compatível. Se a migration não for reversível sem perda, corrija por uma nova migration de avanço ou restaure um backup em um plano controlado e aprovado.
-
-Depois de qualquer reversão, execute novamente todos os comandos de validação pós-publicação e um teste de SignalR. Registre a causa, a versão afetada, o backup disponível e a decisão tomada.
-
-### Sorteio em andamento
-
-Se houver incidente enquanto uma rodada está em curso, não tente alterar diretamente o banco e não reproduza comandos de sorteio por script. Oriente o operador a recarregar a operação quando o serviço voltar, conferir a última pedra persistida e continuar somente a partir do estado oficial. A auditoria e a proteção de concorrência existem para preservar exatamente esse histórico.
+Validações locais não substituem ensaio na VPS. Após publicação autorizada, testar login, URL pública, cartelas/QR, atualização de telão, WebSocket e reconexão em evento de teste sem dados pessoais reais. Se readiness falhar, registrar SHA/versão e solicitar diagnóstico ao administrador; o deploy não recebe acesso adicional aos logs. Conferir PostgreSQL/PgBouncer, variáveis, migration e permissões sem imprimir segredos. Rollback de banco ou restauração exige plano e autorização próprios. Em sorteio interrompido, retomar somente do estado persistido oficial.

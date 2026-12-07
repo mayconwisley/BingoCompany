@@ -1,16 +1,45 @@
 name: Project CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "BingoCompany.*/**"
-      - ".github/workflows/ci.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - "**/*.props"
+      - "**/*.targets"
+      - "global.json"
+      - "**/NuGet.Config"
+      - "**/nuget.config"
+      - "**/packages.lock.json"
+      - ".editorconfig"
+      - ".gitattributes"
+      - ".config/**"
+      - ".npmrc"
+      - "package.json"
+      - "package-lock.json"
+      - "deploy/**"
       - ".github/dependabot.yml"
       - "BingoCompany.sln"
   push:
     paths:
       - "BingoCompany.*/**"
-      - ".github/workflows/ci.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - "**/*.props"
+      - "**/*.targets"
+      - "global.json"
+      - "**/NuGet.Config"
+      - "**/nuget.config"
+      - "**/packages.lock.json"
+      - ".editorconfig"
+      - ".gitattributes"
+      - ".config/**"
+      - ".npmrc"
+      - "package.json"
+      - "package-lock.json"
+      - "deploy/**"
       - ".github/dependabot.yml"
       - "BingoCompany.sln"
 

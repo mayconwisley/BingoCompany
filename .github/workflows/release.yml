@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-production-${{ github.ref }}
+  group: release-production
   cancel-in-progress: false
 
 env:
@@ -26,11 +26,17 @@ jobs:
     name: Verify CI approval
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Resolve immutable commit
+        id: commit
+        run: echo "sha=$(git rev-parse 'HEAD^{commit}')" >> "$GITHUB_OUTPUT"
 
       - name: Ensure CI passed for this commit
         env:
@@ -38,8 +44,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          commit_sha="$(git rev-parse HEAD)"
-          successful_runs="$(gh run list --commit "$commit_sha" --status success --limit 100 --json workflowName --jq '[.[] | select(.workflowName == "Project CI")] | length')"
+          commit_sha="${{ steps.commit.outputs.sha }}"
+          successful_runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$commit_sha" --status success --limit 100 --json databaseId --jq 'length')"
           [[ "$successful_runs" != "0" ]] || { echo "Nenhuma execução bem-sucedida do CI foi encontrada para o commit $commit_sha."; exit 1; }
 
   build:
@@ -56,19 +62,29 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ needs.verify-ci.outputs.commit }}
 
       - name: Resolve configured release version
         id: version
+        env:
+          RELEASE_REF_TYPE: ${{ github.ref_type }}
+          RELEASE_REF_NAME: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           configured_version="$(grep -m 1 '<Version>' "$API_PROJECT" | sed -E 's/.*<Version>([^<]+)<\/Version>.*/\1/' | xargs)"
-          [[ "$configured_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "A versão da API deve seguir SemVer. Valor atual: $configured_version"; exit 1; }
+          numeric='(0|[1-9][0-9]*)'
+          prerelease='(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)'
+          semver="^$numeric\.$numeric\.$numeric(-$prerelease(\.$prerelease)*)?(\+[0-9a-zA-Z-]+(\.[0-9a-zA-Z-]+)*)?$"
+          [[ "$configured_version" =~ $semver ]] || { echo "A versão da API deve seguir SemVer."; exit 1; }
           tag="v$configured_version"
           assembly_version="$(echo "$configured_version" | sed -E 's/^([0-9]+)\.([0-9]+)\.([0-9]+).*/\1.\2.\3.0/')"
-          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_name }}" != "$tag" ]]; then
-            echo "A tag publicada (${{ github.ref_name }}) não corresponde à versão da API ($tag)."
+          if [[ "$RELEASE_REF_TYPE" == "tag" && "$RELEASE_REF_NAME" != "$tag" ]]; then
+            echo "A tag publicada ($RELEASE_REF_NAME) não corresponde à versão da API ($tag)."
             exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            [[ "$(git rev-parse "refs/tags/$tag^{commit}")" == "$(git rev-parse HEAD)" ]] || { echo "A tag já aponta para outro commit."; exit 1; }
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "semver=$configured_version" >> "$GITHUB_OUTPUT"
@@ -91,7 +107,7 @@ jobs:
             /p:Version=${{ steps.version.outputs.semver }} \
             /p:AssemblyVersion=${{ steps.version.outputs.assembly_version }} \
             /p:FileVersion=${{ steps.version.outputs.assembly_version }} \
-            /p:InformationalVersion=${{ steps.version.outputs.semver }}+${{ github.sha }}
+            /p:InformationalVersion=${{ steps.version.outputs.semver }}${{ contains(steps.version.outputs.semver, '+') && '.' || '+' }}${{ needs.verify-ci.outputs.commit }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -122,13 +138,22 @@ jobs:
           printf 'version=%s\ntag=%s\ncommit=%s\nreleased_at=%s\n' \
             '${{ steps.version.outputs.semver }}' \
             '${{ steps.version.outputs.tag }}' \
-            '${{ github.sha }}' \
+            '${{ needs.verify-ci.outputs.commit }}' \
             "$release_date" > publish/api/RELEASE
           printf 'version=%s\ntag=%s\ncommit=%s\nreleased_at=%s\n' \
             '${{ steps.version.outputs.semver }}' \
             '${{ steps.version.outputs.tag }}' \
-            '${{ github.sha }}' \
+            '${{ needs.verify-ci.outputs.commit }}' \
             "$release_date" > "$FRONTEND_PATH/dist/RELEASE"
+
+      - name: Reject sensitive or unsupported artifact files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in publish/api "$FRONTEND_PATH/dist"; do
+            unexpected="$(find "$source" \( ! -type f ! -type d \) -o -iname '.env' -o -iname '.env.*' -o -iname '*.pem' -o -iname '*.key' -o -iname 'id_*' -o -iname '*.pfx' -o -iname '*.p12')"
+            [[ -z "$unexpected" ]] || { echo "Artefatos contêm arquivos sensíveis ou tipos não permitidos."; exit 1; }
+          done
 
       - name: Package release artifacts
         shell: bash
@@ -139,59 +164,72 @@ jobs:
           tar -czf "release-packages/bingo-company-frontend-${{ steps.version.outputs.tag }}.tar.gz" -C "$FRONTEND_PATH/dist" .
           (cd release-packages && sha256sum *.tar.gz > SHA256SUMS.txt)
 
-      - name: Set up SSH
+      - name: Deploy and verify through authenticated SSH
+        shell: bash
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_PASSPHRASE: ${{ secrets.VPS_SSH_PASSPHRASE }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          [[ -n "$VPS_HOST" ]] || { echo "Configure o secret VPS_HOST no ambiente production."; exit 1; }
-          [[ -n "$VPS_USER" ]] || { echo "Configure o secret VPS_USER no ambiente production."; exit 1; }
-          [[ -n "$VPS_SSH_KEY" ]] || { echo "Configure o secret VPS_SSH_KEY no ambiente production."; exit 1; }
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" >> ~/.ssh/known_hosts
-
-      - name: Install rsync
-        run: sudo apt-get update && sudo apt-get install -y rsync
-
-      - name: Create directories on VPS
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          ssh -p "$VPS_PORT" -i ~/.ssh/id_ed25519 "$VPS_USER@$VPS_HOST" \
-            "mkdir -p /opt/bingo/api /opt/bingo/frontend"
-
-      - name: Deploy API
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          rsync -az --delete -e "ssh -p $VPS_PORT -i ~/.ssh/id_ed25519" publish/api/ \
-            "$VPS_USER@$VPS_HOST:/opt/bingo/api/"
-
-      - name: Deploy frontend
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          rsync -az --delete -e "ssh -p $VPS_PORT -i ~/.ssh/id_ed25519" "$FRONTEND_PATH/dist/" \
-            "$VPS_USER@$VPS_HOST:/opt/bingo/frontend/"
-
-      - name: Restart API and verify
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          ssh -p "$VPS_PORT" -i ~/.ssh/id_ed25519 "$VPS_USER@$VPS_HOST" \
-            "sudo systemctl restart bingo-api && sleep 3 && systemctl is-active --quiet bingo-api && echo 'API running' || (journalctl -u bingo-api -n 40 --no-pager && exit 1)"
+          set -euo pipefail
+          for name in VPS_HOST VPS_PORT VPS_USER VPS_SSH_KEY VPS_SSH_PASSPHRASE VPS_KNOWN_HOSTS; do
+            [[ -n "${!name}" ]] || { echo "Secret obrigatório ausente: $name"; exit 1; }
+          done
+          [[ "$VPS_USER" == bingo-deploy ]] || { echo "VPS_USER deve ser bingo-deploy."; exit 1; }
+          [[ "$VPS_PORT" =~ ^[0-9]{1,5}$ ]] && (( 10#$VPS_PORT >= 1 && 10#$VPS_PORT <= 65535 ))
+          [[ "$VPS_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.:-]*$ ]] || { echo "VPS_HOST inválido."; exit 1; }
+          command -v rsync >/dev/null
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          cleanup() {
+            if [[ -n "${SSH_AGENT_PID:-}" ]]; then ssh-agent -k >/dev/null || true; fi
+            rm -rf -- "$ssh_dir"
+          }
+          trap cleanup EXIT
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$VPS_SSH_PASSPHRASE"' > "$ssh_dir/askpass"
+          chmod 700 "$ssh_dir/askpass"
+          eval "$(ssh-agent -s)" >/dev/null
+          export SSH_ASKPASS="$ssh_dir/askpass" SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+          printf '%s\n' "$VPS_SSH_KEY" | ssh-add - >/dev/null 2>&1
+          unset VPS_SSH_KEY VPS_SSH_PASSPHRASE SSH_ASKPASS SSH_ASKPASS_REQUIRE DISPLAY
+          export BINGO_SSH_PORT="$VPS_PORT" BINGO_KNOWN_HOSTS="$ssh_dir/known_hosts"
+          printf '%s\n' '#!/bin/sh' 'exec ssh -F /dev/null -p "$BINGO_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$BINGO_KNOWN_HOSTS" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 "$@"' > "$ssh_dir/ssh"
+          chmod 700 "$ssh_dir/ssh"
+          remote="$VPS_USER@$VPS_HOST"
+          "$ssh_dir/ssh" "$remote" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          for directory in /opt/bingo/api /opt/bingo/frontend; do
+            [[ -d "$directory" && ! -L "$directory" && -w "$directory" && -x "$directory" ]]
+            [[ "$(readlink -f "$directory")" == "$directory" ]]
+            [[ "$(stat -c '%U:%G:%a' "$directory")" == bingo-deploy:bingo-deploy:755 ]]
+          done
+          REMOTE
+          for source in publish/api "$FRONTEND_PATH/dist"; do
+            if find "$source" -type l -print -quit | grep -q .; then
+              echo "Links simbólicos não são permitidos nos artefatos."; exit 1
+            fi
+          done
+          rsync_options=(-rzpt --delete --no-owner --no-group --no-devices --no-specials --chmod=D755,Fugo=rwX,Fgo-w --exclude=.env --exclude='.env.*' --exclude='*.pem' --exclude='*.key' --exclude='id_*' --exclude='*.pfx' --exclude='*.p12')
+          rsync "${rsync_options[@]}" -e "$ssh_dir/ssh" publish/api/ "$remote:/opt/bingo/api/"
+          rsync "${rsync_options[@]}" -e "$ssh_dir/ssh" "$FRONTEND_PATH/dist/" "$remote:/opt/bingo/frontend/"
+          "$ssh_dir/ssh" "$remote" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          sudo -n /usr/bin/systemctl restart bingo-api.service
+          for attempt in {1..30}; do
+            if sudo -n /usr/bin/systemctl is-active bingo-api.service &&
+              status="$(curl --fail --silent --show-error --max-time 5 -H "Host: mcnwly.com.br" -o /dev/null -w '%{http_code}' http://127.0.0.1:5138/health/ready)" && [[ "$status" == 200 ]]; then
+              echo "API pronta para receber requisições."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "A API não ficou saudável dentro do limite de tentativas."
+          exit 1
+          REMOTE
 
       - name: Write release notes
         shell: bash
@@ -202,7 +240,7 @@ jobs:
             echo "Release de produção publicada com sucesso."
             echo
             echo "- Versão: ${{ steps.version.outputs.semver }}"
-            echo "- Commit: ${{ github.sha }}"
+            echo "- Commit: ${{ needs.verify-ci.outputs.commit }}"
             echo "- Ambiente: production"
             echo
             echo "Os pacotes anexados contêm os artefatos publicados na VPS e seus hashes SHA-256."
@@ -214,9 +252,9 @@ jobs:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --title "Bingo Company $RELEASE_TAG" --notes-file RELEASE_NOTES.md
-            gh release upload "$RELEASE_TAG" release-packages/* --clobber
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "Bingo Company $RELEASE_TAG" --notes-file RELEASE_NOTES.md
+            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" release-packages/* --clobber
           else
-            gh release create "$RELEASE_TAG" release-packages/* --title "Bingo Company $RELEASE_TAG" --target "${{ github.sha }}" --notes-file RELEASE_NOTES.md
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" release-packages/* --title "Bingo Company $RELEASE_TAG" --target "${{ needs.verify-ci.outputs.commit }}" --notes-file RELEASE_NOTES.md
           fi

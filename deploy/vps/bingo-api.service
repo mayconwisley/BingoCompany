@@ -4,12 +4,31 @@ After=network.target postgresql.service
 
 [Service]
 Type=simple
-User=ubuntu
+User=bingo
+Group=bingo
 WorkingDirectory=/opt/bingo/api
 ExecStart=/usr/bin/dotnet BingoCompany.Api.dll
 Restart=always
 RestartSec=5
 EnvironmentFile=/opt/bingo/.env
+Environment=HOME=/var/lib/bingo
+StateDirectory=bingo
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
 
 [Install]
 WantedBy=multi-user.target

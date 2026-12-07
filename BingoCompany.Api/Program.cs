@@ -11,7 +11,6 @@ using System.Threading.RateLimiting;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Diagnostics;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using BingoCompany.Api.Health;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +21,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddSwaggerGen();
 builder.Services.AddSignalR();
+builder.Services.AddHttpsRedirection(options => options.HttpsPort = 443);
 builder.Services.AddHealthChecks().AddCheck<PostgresReadinessHealthCheck>("postgres", tags: ["ready"]);
 builder.Services.AddScoped<CompanyEventOwnerFilter>();
 var authenticationConfiguration = builder.Configuration.GetSection(AuthenticationConfiguration.SectionName).Get<AuthenticationConfiguration>() ?? new AuthenticationConfiguration();
@@ -95,6 +95,9 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
 	options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+	options.KnownIPNetworks.Clear();
+	options.KnownProxies.Clear();
+	options.ForwardLimit = 1;
 	options.KnownProxies.Add(IPAddress.Loopback);
 	options.KnownProxies.Add(IPAddress.IPv6Loopback);
 });
@@ -104,7 +107,7 @@ const double SlowRequestThresholdMilliseconds = 500;
 using (var scope = app.Services.CreateScope())
 {
 	var db = scope.ServiceProvider.GetRequiredService<BingoDbContext>();
-	await db.Database.MigrateAsync();
+	await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
 }
 if (app.Environment.IsDevelopment())
 {
@@ -144,7 +147,13 @@ app.Use(async (context, next) =>
 			elapsedMilliseconds);
 	}
 });
-if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+	app.UseWhen(context => !BingoHealthEndpoints.IsHealthCheck(context.Request.Path), branch =>
+	{
+		branch.UseHttpsRedirection();
+	});
+}
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
@@ -166,8 +175,7 @@ app.Use(async (context, next) =>
 });
 app.UseAuthorization();
 app.UseRateLimiter();
-app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-app.MapHealthChecks("/readyz", new HealthCheckOptions { Predicate = healthCheck => healthCheck.Tags.Contains("ready") }).AllowAnonymous();
+app.MapBingoHealthChecks();
 app.MapControllers();
 app.MapHub<BingoCompany.Api.Hubs.BingoHub>("/hubs/bingo");
 app.Run();
