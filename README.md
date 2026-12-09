@@ -222,3 +222,50 @@ O [guia de uso](docs/GUIA-DE-USO.md) é a referência para organizadores, operad
 ## Licença
 
 Consulte [LICENSE.txt](LICENSE.txt).
+
+
+## Sorteio de números
+
+A administração oferece a modalidade em `/admin/sorteios`, independente das cartelas e rodadas de bingo.
+Configure um intervalo inclusivo de números positivos (capacidade máxima: 10.000) e até 100 prêmios, um por linha e em ordem de extração.
+O QR Code abre `/sorteios/{codigo}`. O participante entra com sua conta, recebe um número aleatório disponível e recupera a mesma participação em `/meus-numeros` ou relendo o QR Code.
+O limite é de um número por **conta**, não uma comprovação de vínculo empregatício. Distribua o link somente ao público pretendido; validação de cadastro corporativo/convites individuais não faz parte desta versão.
+
+Fluxo do operador: **encerrar distribuição → iniciar sorteio → extrair → revelar vencedor**. Repita extração/revelação para os demais prêmios.
+É necessário distribuir ao menos um número por prêmio para fechar as inscrições. Depois do fechamento não é possível reabrir inscrições ou alterar intervalo, elegibilidade, prêmios e sequência.
+Somente números distribuídos concorrem; um participante não ganha novamente no mesmo sorteio. O último vencedor revelado finaliza o sorteio automaticamente.
+Cancelamentos exigem uma justificativa pública e ficam registrados. O telão fica em `/sorteios/{codigo}/telao`, e a auditoria em `/sorteios/{codigo}/auditoria`.
+
+### Segurança e auditoria da modalidade
+
+- Distribuição e extrações são persistidas em transação PostgreSQL com bloqueio da linha do sorteio (`FOR UPDATE`), compartilhado por todas as mutações. Índices únicos impedem números, contas e posições de extração duplicados.
+- Uma extração exige chave idempotente (`requestId`) e posição esperada (`expectedPosition`). Repetir a mesma chave recupera a extração existente; operadores com estado desatualizado recebem conflito.
+- O fechamento embaralha os números elegíveis com `RandomNumberGenerator` e Fisher–Yates. O snapshot público contém versão, ID do sorteio, intervalo, prêmios e números elegíveis ordenados, sem contas ou nomes.
+- O compromisso é `SHA-256(UTF8(JSON))`, com hexadecimal maiúsculo, sobre o texto exato de `snapshotPayload`. `verificationPayload` contém versão, hash do snapshot, sequência completa e segredo aleatório de 256 bits. Seu hash é publicado em `sequenceHash` antes de iniciar o sorteio.
+- A sequência e o segredo são públicos apenas após finalização/cancelamento. A verificação usa os textos JSON exatos recebidos, sem reserializar. A página confere hashes, conjunto elegível e correspondência das extrações com a sequência. Guarde o hash publicado antes do sorteio para comparação independente.
+- O nome de cada vencedor só é retornado após revelação explícita. E-mail, conta, credenciais e identidade interna dos operadores não são expostos nos contratos públicos.
+- Notificações `RaffleChanged` usam `/hubs/number-raffles`, sem resultados privados. Clientes entram novamente no grupo e recarregam a API após reconexão, com consulta periódica de recuperação a cada 15 segundos.
+- A trilha registra responsável interno, horário UTC, distribuição, fechamento, hashes, extrações, revelações e cancelamentos. Não é um log externo inviolável: administradores do banco continuam sendo parte da fronteira de confiança.
+
+A migration `AddNumberRaffles` adiciona tabelas próprias e preserva os dados do bingo. A API aplica migrations no início, conforme o mecanismo existente. Não é necessário recriar o banco.
+
+
+### Testes de integração em PostgreSQL real
+
+No Windows, execute da raiz, informando a pasta `bin` da instalação local do PostgreSQL quando necessário:
+
+```powershell
+./BingoCompany.Tests/scripts/Test-NumberRafflesPostgres.ps1 -PostgresBin 'C:\Programas\PostgreSQL\18\bin'
+```
+
+O script inicializa um cluster novo em `.build-raffle-postgres/{id}`, escolhe uma porta local livre, usa uma senha aleatória e executa apenas a categoria `PostgreSQL`. Ele encerra sua instância ao terminar e restaura as variáveis de ambiente do processo. O serviço PostgreSQL do sistema e o banco da aplicação não são usados. Os dados e logs de teste são preservados na pasta informada ao final; a senha temporária de inicialização é removida.
+
+A suíte aplica as migrations anteriores, grava um bingo e aplica `AddNumberRaffles`, verificando a preservação dos dados. Também cobre inscrições concorrentes, recuperação idempotente de números, extrações simultâneas, conflito de operadores desatualizados, fechamento concorrente com inscrição, isolamento por empresa, rollback e publicação somente depois do commit.
+
+Sem `BINGO_TEST_POSTGRES`, esses testes são explicitamente ignorados na suíte padrão. Para executar em outro ambiente, forneça essa variável apontando para um banco **novo e exclusivo de testes**, local, com nome iniciado por `bingo_raffle_tests`. A fixture recusa bancos que já possuem migrations aplicadas, evitando qualquer downgrade. Nunca aponte a conexão de testes para o banco da aplicação.
+
+
+A auditoria de sorteios numéricos usa uma sequência crescente persistida por sorteio, independente do relógio e da ordenação dos GUIDs. Isso preserva a ordem de revelação e encerramento mesmo quando ocorrem no mesmo instante. A migration `OrderNumberRaffleAudit` preenche a sequência do histórico existente sem remover registros; empates legados de horário recebem ordenação determinística, com criação primeiro e encerramento por último. Novas ações continuam a partir do último registro persistido.
+
+
+Para homologação no navegador, confira o acesso pelo link do QR Code, cadastro em viewport de celular, recuperação do mesmo número em “Meus números”, fechamento da distribuição, extrações, ocultação do nome antes da revelação, conclusão e verificação do comprovante. O cadastro de participante permanece visível em telas pequenas e mantém o retorno ao sorteio após autenticação. Com a aplicação aberta no depurador, use `-Configuration Homologation` no script PostgreSQL para separar os arquivos de build dos usados pela aplicação em execução.

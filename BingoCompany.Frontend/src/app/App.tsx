@@ -28,6 +28,19 @@ const RegistrationSharePage = lazy(() =>
 	import("../pages/registration-share/RegistrationSharePage").then(({ RegistrationSharePage: page }) => ({ default: page }))
 );
 
+const NumberRafflesPage = lazy(() => import("../pages/number-raffles/NumberRafflesPage").then((m) => ({ default: m.NumberRafflesPage })));
+const NumberRaffleOperatorPage = lazy(() =>
+	import("../pages/number-raffles/NumberRaffleOperatorPage").then((m) => ({ default: m.NumberRaffleOperatorPage }))
+);
+const NumberRafflePage = lazy(() => import("../pages/number-raffles/NumberRafflePage").then((m) => ({ default: m.NumberRafflePage })));
+const NumberRaffleDisplayPage = lazy(() =>
+	import("../pages/number-raffles/NumberRaffleDisplayPage").then((m) => ({ default: m.NumberRaffleDisplayPage }))
+);
+const NumberRaffleAuditPage = lazy(() =>
+	import("../pages/number-raffles/NumberRaffleAuditPage").then((m) => ({ default: m.NumberRaffleAuditPage }))
+);
+const MyNumbersPage = lazy(() => import("../pages/number-raffles/MyNumbersPage").then((m) => ({ default: m.MyNumbersPage })));
+
 export function App() {
 	const { isLoading } = useSession();
 	if (isLoading) return <RouteLoadingState />;
@@ -86,6 +99,27 @@ export function App() {
 				/>
 				<Route path="/display/:publicCode" element={<DisplayPage />} />
 				<Route path="/auditoria/:publicCode" element={<AuditPage />} />
+
+				<Route
+					path="/admin/sorteios"
+					element={
+						<ProtectedRoute>
+							<NumberRafflesPage />
+						</ProtectedRoute>
+					}
+				/>
+				<Route
+					path="/admin/sorteios/:publicCode"
+					element={
+						<ProtectedRoute>
+							<NumberRaffleOperatorPage />
+						</ProtectedRoute>
+					}
+				/>
+				<Route path="/sorteios/:publicCode" element={<NumberRafflePage />} />
+				<Route path="/sorteios/:publicCode/telao" element={<NumberRaffleDisplayPage />} />
+				<Route path="/sorteios/:publicCode/auditoria" element={<NumberRaffleAuditPage />} />
+				<Route path="/meus-numeros" element={<MyNumbersPage />} />
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
 		</Suspense>

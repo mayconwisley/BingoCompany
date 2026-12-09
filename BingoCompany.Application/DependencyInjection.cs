@@ -26,6 +26,9 @@ public static class DependencyInjection
 		services.AddScoped<IParticipantCardsQueryService, ParticipantCardsQueryService>();
 		services.AddScoped<IPrintedWinnerValidationService, PrintedWinnerValidationService>();
 		services.AddScoped<IPrintedCardRegistrationService, PrintedCardRegistrationService>();
+		services.AddSingleton(TimeProvider.System);
+		services.AddSingleton<BingoCompany.Application.NumberRaffles.RaffleCommitment>();
+		services.AddScoped<INumberRaffleService, BingoCompany.Application.NumberRaffles.NumberRaffleService>();
 		return services;
 	}
 }

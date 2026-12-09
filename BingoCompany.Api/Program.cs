@@ -178,5 +178,6 @@ app.UseRateLimiter();
 app.MapBingoHealthChecks();
 app.MapControllers();
 app.MapHub<BingoCompany.Api.Hubs.BingoHub>("/hubs/bingo");
+app.MapHub<BingoCompany.Infrastructure.NumberRaffles.NumberRaffleHub>("/hubs/number-raffles");
 app.Run();
 public partial class Program;

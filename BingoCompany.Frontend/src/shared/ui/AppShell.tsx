@@ -68,6 +68,9 @@ export function AppShell({ children, showAdministration = true }: Props) {
 					</span>
 				</Link>
 				<div className="topbar-actions">
+					<Link className="navlink" to={session && session.accountType !== "participant" ? "/admin/sorteios" : "/meus-numeros"}>
+						{session && session.accountType !== "participant" ? "Sorteios" : "Meus números"}
+					</Link>
 					<Link className="navlink" to="/ajuda">
 						Ajuda
 					</Link>
@@ -89,6 +92,13 @@ export function AppShell({ children, showAdministration = true }: Props) {
 				<nav id="mobile-navigation" className="mobile-navigation" aria-label="Navegação principal">
 					<Link className="mobile-navlink" to="/ajuda" onClick={closeNavigation}>
 						Ajuda
+					</Link>
+					<Link
+						className="mobile-navlink"
+						to={session && session.accountType !== "participant" ? "/admin/sorteios" : "/meus-numeros"}
+						onClick={closeNavigation}
+					>
+						{session && session.accountType !== "participant" ? "Sorteios" : "Meus números"}
 					</Link>
 					<div className="mobile-navigation-links">{navigationLinks}</div>
 				</nav>

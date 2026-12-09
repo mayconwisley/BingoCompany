@@ -40,6 +40,8 @@ public static class DependencyInjection
 		services.AddScoped<IParticipantCardsRepository, ParticipantCardsRepository>();
 		services.AddScoped<IPrintedWinnerValidationRepository, PrintedWinnerValidationRepository>();
 		services.AddScoped<IPrintedCardRegistrationRepository, PrintedCardRegistrationRepository>();
+		services.AddScoped<INumberRaffleRepository, NumberRaffleRepository>();
+		services.AddScoped<INumberRaffleNotifier, BingoCompany.Infrastructure.NumberRaffles.NumberRaffleNotifier>();
 		return services;
 	}
 }

@@ -32,6 +32,7 @@ describe("AdminPage", () => {
 			</MemoryRouter>
 		);
 		expect(await screen.findByText("Festa 2026")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Sorteios de números" })).toHaveAttribute("href", "/admin/sorteios");
 		expect(screen.getByText("ABC123")).toBeInTheDocument();
 		expect(screen.getByText("Automática")).toBeInTheDocument();
 		expect(screen.getByText(/Criado em/)).toBeInTheDocument();

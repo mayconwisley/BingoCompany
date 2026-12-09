@@ -47,6 +47,9 @@ export function AdminPage() {
 					<div>
 						<p className="eyebrow">Central de eventos</p>
 						<h1>Administração</h1>
+						<Link className="button" to="/admin/sorteios">
+							Sorteios de números
+						</Link>
 						<p className="subtitle">Organize seus eventos, acompanhe a preparação e acesse rapidamente cada operação.</p>
 					</div>
 					{events.data && (

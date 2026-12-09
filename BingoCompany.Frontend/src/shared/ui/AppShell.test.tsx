@@ -19,6 +19,7 @@ describe("AppShell", () => {
 
 		expect(screen.queryByRole("link", { name: "Administração" })).not.toBeInTheDocument();
 		expect(screen.getByText("Minha cartela")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Meus números" })).toHaveAttribute("href", "/meus-numeros");
 	});
 
 	it("alterna o tema escolhido", () => {
@@ -71,6 +72,7 @@ describe("AppShell", () => {
 			</MemoryRouter>
 		);
 
+		expect(screen.getByRole("button", { name: "Abrir menu de navegação" })).toHaveTextContent("☰");
 		fireEvent.click(screen.getByRole("button", { name: "Abrir menu de navegação" }));
 
 		expect(screen.getByRole("navigation", { name: "Navegação principal" })).toHaveTextContent("Ajuda");

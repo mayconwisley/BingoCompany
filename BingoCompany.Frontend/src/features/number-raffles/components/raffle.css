@@ -1,0 +1,43 @@
+.raffle-board {
+	text-align: center;
+}
+.raffle-board ol {
+	text-align: left;
+}
+.raffle-number {
+	display: block;
+	font-size: clamp(5rem, 20vw, 12rem);
+	line-height: 1.2;
+	animation: raffle-reveal 1.6s ease-out;
+}
+.raffle-hash,
+.raffle-proof {
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+.raffle-proof {
+	white-space: pre-wrap;
+	max-height: 24rem;
+	overflow-y: auto;
+}
+.raffle-layout {
+	display: grid;
+	gap: 1.5rem;
+}
+@keyframes raffle-reveal {
+	from {
+		opacity: 0;
+		transform: scale(0.4) rotate(-15deg);
+		filter: blur(12px);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+		filter: blur(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.raffle-number {
+		animation: none;
+	}
+}

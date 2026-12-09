@@ -30,6 +30,7 @@ export function MyCardsPage() {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const returnTo = searchParams.get("returnTo");
+	const isNumberRaffleAccess = returnTo === "/meus-numeros" || returnTo?.startsWith("/sorteios/") === true;
 	const [isRegistering, setIsRegistering] = useState(false);
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -95,8 +96,12 @@ export function MyCardsPage() {
 					<header className="pagehead">
 						<div>
 							<p className="eyebrow">Participante</p>
-							<h1>Minhas cartelas</h1>
-							<p className="subtitle">Entre para recuperar as cartelas adquiridas em cada evento.</p>
+							<h1>{isNumberRaffleAccess ? "Conta de participante" : "Minhas cartelas"}</h1>
+							<p className="subtitle">
+								{isNumberRaffleAccess
+									? "Entre ou crie sua conta para receber e recuperar seu número no sorteio."
+									: "Entre para recuperar as cartelas adquiridas em cada evento."}
+							</p>
 						</div>
 					</header>
 					<section className="panel">
@@ -138,7 +143,7 @@ export function MyCardsPage() {
 						>
 							{isSubmitting ? "Aguarde..." : isRegistering ? "Criar conta" : "Entrar"}
 						</button>
-						<button type="button" className="navlink" onClick={() => setIsRegistering((value) => !value)}>
+						<button type="button" className="button" onClick={() => setIsRegistering((value) => !value)}>
 							{isRegistering ? "Já tenho uma conta" : "Criar conta de participante"}
 						</button>
 						<FeedbackMessage error={error} onClose={() => setError("")} />
