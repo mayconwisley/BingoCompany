@@ -66,9 +66,10 @@ public sealed class NumberRaffleServiceTests
 		public Task<RafflePublicState?> ReadPublic(string code, CancellationToken cancellationToken) => throw new NotSupportedException();
 		public Task<RaffleParticipation?> ReadTicket(string code, Guid accountId, CancellationToken cancellationToken)
 		{
-			var ticket = Raffle?.Tickets.SingleOrDefault(t => t.AccountId == accountId);
+			var ticket = Raffle?.Tickets.FirstOrDefault(t => t.AccountId == accountId);
 			return Task.FromResult(Raffle is not null && Raffle.PublicCode == code && ticket is not null ? new RaffleParticipation(code, Raffle.Name, ticket.Number, ticket.AssignedAt, Raffle.Status) : null);
 		}
+		public Task<IReadOnlyCollection<RaffleIssuedTicket>> ReadIssuedTickets(string code, Guid companyId, Guid? participantId, int page, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyCollection<RaffleIssuedTicket>>([]);
 		public Task<ParticipantAccount?> GetAccount(Guid id, CancellationToken cancellationToken) => Task.FromResult(Accounts.SingleOrDefault(a => a.Id == id));
 		public Task<IReadOnlyCollection<NumberRaffle>> List(Guid companyId, int page, int pageSize, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyCollection<NumberRaffle>>(Raffle?.CompanyId == companyId ? [Raffle] : []);
 		public Task<IReadOnlyCollection<NumberRaffle>> ListForParticipant(Guid id, int page, int pageSize, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyCollection<NumberRaffle>>(Raffle?.Tickets.Any(t => t.AccountId == id) == true ? [Raffle] : []);

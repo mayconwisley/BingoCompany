@@ -7,3 +7,7 @@ export { RaffleQrCode } from "./components/RaffleQrCode";
 export { raffleStatusLabel } from "./model/types";
 export type { RaffleView, RaffleAction, RaffleDraft, MyRaffleNumber } from "./model/types";
 export { verifyRaffle } from "./services/verifyRaffle";
+export { RaffleConfigurationForm } from "./components/RaffleConfigurationForm";
+export { RaffleManualRegistration } from "./components/RaffleManualRegistration";
+export { RaffleIssuedNumbersTable } from "./components/RaffleIssuedNumbersTable";
+export type { RafflePrizeDefinition, RaffleConfiguration, PrintedNumberRequest, RaffleIssuedTicket } from "./model/types";

@@ -227,27 +227,29 @@ Consulte [LICENSE.txt](LICENSE.txt).
 ## Sorteio de números
 
 A administração oferece a modalidade em `/admin/sorteios`, independente das cartelas e rodadas de bingo.
-Configure um intervalo inclusivo de números positivos (capacidade máxima: 10.000) e até 100 prêmios, um por linha e em ordem de extração.
-O QR Code abre `/sorteios/{codigo}`. O participante entra com sua conta, recebe um número aleatório disponível e recupera a mesma participação em `/meus-numeros` ou relendo o QR Code.
-O limite é de um número por **conta**, não uma comprovação de vínculo empregatício. Distribua o link somente ao público pretendido; validação de cadastro corporativo/convites individuais não faz parte desta versão.
+Configure um intervalo inclusivo de números positivos (capacidade máxima: 10.000) e até 100 prêmios. Cada prêmio tem nome, foto opcional e posição explícita na ordem de extração. O editor permite subir e descer os prêmios; as fotos acompanham o respectivo prêmio. São aceitos JPEG, PNG e WebP de até 2 MB por foto e 8 MB no conjunto.
+O QR Code abre `/sorteios/{codigo}`. A empresa define de 1 a 100 números por participante. Após autenticar, o participante recebe automaticamente o lote aleatório completo e recupera os mesmos números em `/meus-numeros` ou relendo o QR Code. Se não houver números suficientes para todo o lote, nenhum número é emitido. Se a empresa aumentar a quantidade antes do fechamento, o participante pode completar o lote.
+O limite digital é por **conta**, não uma comprovação de vínculo empregatício. Distribua o link somente ao público pretendido; validação de cadastro corporativo/convites individuais não faz parte desta versão.
 
 Fluxo do operador: **encerrar distribuição → iniciar sorteio → extrair → revelar vencedor**. Repita extração/revelação para os demais prêmios.
-É necessário distribuir ao menos um número por prêmio para fechar as inscrições. Depois do fechamento não é possível reabrir inscrições ou alterar intervalo, elegibilidade, prêmios e sequência.
-Somente números distribuídos concorrem; um participante não ganha novamente no mesmo sorteio. O último vencedor revelado finaliza o sorteio automaticamente.
+Antes do fechamento, a empresa pode editar nome, quantidade por participante, regra de repetição, fotos e ordem dos prêmios. A revisão da configuração impede que operadores sobrescrevam uma edição concorrente. Não é permitido reduzir a quantidade abaixo do que já foi emitido para qualquer participante. Depois do fechamento não é possível reabrir inscrições ou alterar configuração, elegibilidade, prêmios e sequência.
+Somente números distribuídos concorrem. Por padrão, cada participante ganha no máximo um prêmio: seus outros números são ignorados nas extrações seguintes, sem reembaralhar a sequência. A empresa pode permitir novas vitórias no mesmo evento; um mesmo número nunca se repete. Para fechar a distribuição são necessários tantos participantes distintos quanto prêmios, ou tantos números quanto prêmios quando a repetição estiver habilitada. O último vencedor revelado finaliza o sorteio automaticamente.
+
+Para quem está sem celular, o operador informa o nome e emite um lote presencial, respeitando a mesma quantidade máxima. Emissões complementares devem selecionar o participante presencial existente. Os comprovantes podem ser impressos por participante ou por página de até 100 números em `/admin/sorteios/{codigo}/impressao`. A identificação do comprovante não é uma credencial de acesso. O cadastro presencial é controlado pelo operador; nomes iguais não comprovam que se trata da mesma pessoa.
 Cancelamentos exigem uma justificativa pública e ficam registrados. O telão fica em `/sorteios/{codigo}/telao`, e a auditoria em `/sorteios/{codigo}/auditoria`.
 
 ### Segurança e auditoria da modalidade
 
-- Distribuição e extrações são persistidas em transação PostgreSQL com bloqueio da linha do sorteio (`FOR UPDATE`), compartilhado por todas as mutações. Índices únicos impedem números, contas e posições de extração duplicados.
+- Distribuição e extrações são persistidas em transação PostgreSQL com bloqueio da linha do sorteio (`FOR UPDATE`), compartilhado por todas as mutações. Índices únicos impedem números e posições de extração duplicados. O bloqueio serializa a emissão de lotes e protege o limite por participante; uma chave idempotente permite repetir uma emissão presencial sem criar novos números.
 - Uma extração exige chave idempotente (`requestId`) e posição esperada (`expectedPosition`). Repetir a mesma chave recupera a extração existente; operadores com estado desatualizado recebem conflito.
-- O fechamento embaralha os números elegíveis com `RandomNumberGenerator` e Fisher–Yates. O snapshot público contém versão, ID do sorteio, intervalo, prêmios e números elegíveis ordenados, sem contas ou nomes.
+- O fechamento embaralha os números elegíveis com `RandomNumberGenerator` e Fisher–Yates. O snapshot público da versão 2 contém versão, ID do sorteio, intervalo, prêmios em ordem, hashes das fotos, quantidade por participante, regra de repetição, números elegíveis e sua associação a identificadores anônimos de participação, sem contas ou nomes. Esses identificadores permitem verificar a exclusão dos demais números de um ganhador. Comprovantes históricos da versão 1 continuam verificáveis.
 - O compromisso é `SHA-256(UTF8(JSON))`, com hexadecimal maiúsculo, sobre o texto exato de `snapshotPayload`. `verificationPayload` contém versão, hash do snapshot, sequência completa e segredo aleatório de 256 bits. Seu hash é publicado em `sequenceHash` antes de iniciar o sorteio.
-- A sequência e o segredo são públicos apenas após finalização/cancelamento. A verificação usa os textos JSON exatos recebidos, sem reserializar. A página confere hashes, conjunto elegível e correspondência das extrações com a sequência. Guarde o hash publicado antes do sorteio para comparação independente.
+- A sequência e o segredo são públicos apenas após finalização/cancelamento. A verificação usa os textos JSON exatos recebidos, sem reserializar. A página confere hashes, conjunto elegível, fotos e correspondência das extrações com a sequência, aplicando a regra de repetição comprometida no fechamento. Guarde o hash publicado antes do sorteio para comparação independente.
 - O nome de cada vencedor só é retornado após revelação explícita. E-mail, conta, credenciais e identidade interna dos operadores não são expostos nos contratos públicos.
 - Notificações `RaffleChanged` usam `/hubs/number-raffles`, sem resultados privados. Clientes entram novamente no grupo e recarregam a API após reconexão, com consulta periódica de recuperação a cada 15 segundos.
 - A trilha registra responsável interno, horário UTC, distribuição, fechamento, hashes, extrações, revelações e cancelamentos. Não é um log externo inviolável: administradores do banco continuam sendo parte da fronteira de confiança.
 
-A migration `AddNumberRaffles` adiciona tabelas próprias e preserva os dados do bingo. A API aplica migrations no início, conforme o mecanismo existente. Não é necessário recriar o banco.
+A migration `AddNumberRaffles` adiciona tabelas próprias e preserva os dados do bingo. A migration `ExpandNumberRafflePrizesAndTickets` adiciona fotos, configuração e identidade de participação; preenche os prêmios e identificadores dos registros legados, mantendo o padrão de um número e uma vitória por participante, sem alterar comprovantes já publicados. A API aplica migrations no início, conforme o mecanismo existente. Não é necessário recriar o banco.
 
 
 ### Testes de integração em PostgreSQL real

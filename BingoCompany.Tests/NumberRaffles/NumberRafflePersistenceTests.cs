@@ -35,7 +35,7 @@ public sealed class NumberRafflePersistenceTests
 		Assert.Equal(2, result.Audit.Count);
 		var ticketType = read.Model.FindEntityType(typeof(RaffleTicket))!;
 		Assert.Contains(ticketType.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "RaffleId", "Number" }));
-		Assert.Contains(ticketType.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "RaffleId", "AccountId" }));
+		Assert.Contains(ticketType.GetIndexes(), i => !i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "RaffleId", "AccountId" }));
 	}
 	[Fact]
 	public async Task Public_projection_releases_only_revealed_names_and_completed_proof()

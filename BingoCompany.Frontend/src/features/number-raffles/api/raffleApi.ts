@@ -1,6 +1,6 @@
 import { http } from "../../../shared/api/httpClient";
-import type { RaffleAction, RaffleDraft } from "../model/types";
-import { array, audit, summary, ticket, view } from "./raffleContracts";
+import type { PrintedNumberRequest, RaffleConfiguration, RaffleAction, RaffleDraft } from "../model/types";
+import { array, audit, issuedTicket, summary, ticket, view } from "./raffleContracts";
 const company = "/api/company/number-raffles";
 const publicPath = (code: string) => `/api/number-raffles/${encodeURIComponent(code)}`;
 export const raffleApi = {
@@ -13,6 +13,23 @@ export const raffleApi = {
 		return value == null ? null : ticket(value);
 	},
 	join: async (code: string) => ticket(await http<unknown>(`${publicPath(code)}/join`, { method: "POST" })),
+	configure: async (code: string, request: RaffleConfiguration) =>
+		view(await http<unknown>(`${company}/${encodeURIComponent(code)}/configuration`, { method: "PUT", body: JSON.stringify(request) })),
+	issuePrinted: async (code: string, request: PrintedNumberRequest) =>
+		array(
+			await http<unknown>(`${company}/${encodeURIComponent(code)}/printed-numbers`, {
+				method: "POST",
+				body: JSON.stringify(request)
+			}),
+			issuedTicket
+		),
+	issued: async (code: string, page = 1, participantId?: string) =>
+		array(
+			await http<unknown>(
+				`${company}/${encodeURIComponent(code)}/issued-numbers?page=${page}${participantId ? `&participantId=${encodeURIComponent(participantId)}` : ""}`
+			),
+			issuedTicket
+		),
 	audit: async (code: string, page = 1) => array(await http<unknown>(`${publicPath(code)}/audit?page=${page}`), audit),
 	execute: async (
 		code: string,

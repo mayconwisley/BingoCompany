@@ -9,6 +9,14 @@ export function raffleFixture(overrides: Partial<RaffleView> = {}): RaffleView {
 		status: "RegistrationOpen",
 		assignedCount: 2,
 		prizes: ["TV", "Bicicleta"],
+		prizeDetails: [
+			{ position: 1, name: "TV", imageDataUrl: null },
+			{ position: 2, name: "Bicicleta", imageDataUrl: null }
+		],
+		numbersPerParticipant: 1,
+		allowRepeatWinners: false,
+		participantCount: 2,
+		revision: 1,
 		closedAt: null,
 		snapshotPayload: null,
 		snapshotHash: null,

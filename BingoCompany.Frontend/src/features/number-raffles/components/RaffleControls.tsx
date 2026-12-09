@@ -15,7 +15,12 @@ export function RaffleControls({ raffle, pending, onAction }: Props) {
 						Ao encerrar a distribuição, os participantes, prêmios e a sequência serão congelados. Essa ação não pode ser
 						desfeita.
 					</p>
-					<button disabled={pending || raffle.assignedCount < raffle.prizes.length} onClick={() => onAction("close")}>
+					<button
+						disabled={
+							pending || (raffle.allowRepeatWinners ? raffle.assignedCount : raffle.participantCount) < raffle.prizes.length
+						}
+						onClick={() => onAction("close")}
+					>
 						Encerrar distribuição
 					</button>
 				</>

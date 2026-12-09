@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BingoCompany.Api.Controllers;
 
 [ApiController, Route("api/company/number-raffles"), Authorize(Policy = "company-user")]
-public sealed class NumberRafflesController(INumberRaffleService service) : ControllerBase
+public sealed partial class NumberRafflesController(INumberRaffleService service) : ControllerBase
 {
 	[HttpGet]
 	public async Task<IActionResult> List([FromQuery] int page = 1, CancellationToken cancellationToken = default) =>

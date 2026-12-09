@@ -209,3 +209,16 @@ Depois que todas as rodadas estiverem finalizadas ou canceladas, use **Encerrar 
 ## Limite validado
 
 O núcleo do jogo foi validado com 1.000 cartelas elegíveis, inclusive com 1.000 empates simultâneos. Para eventos maiores, a organização deve validar também a capacidade da rede, do banco de dados e dos dispositivos no local.
+
+
+## Sorteio de números
+
+Na central de eventos, escolha **Sorteios de números**. Informe o intervalo, a quantidade de números por participante e os prêmios. Adicione uma foto a cada prêmio e use **Subir** e **Descer** para definir a ordem de extração. A opção de ganhar mais de um prêmio fica desmarcada por padrão e pode ser habilitada para o evento.
+
+Compartilhe o QR Code. Após entrar com sua conta, cada participante recebe automaticamente o lote completo configurado; os números ficam disponíveis ao reler o QR Code e em **Meus números**. Se a empresa aumentar o lote antes do encerramento, o participante pode usar **Completar meu lote de números**.
+
+Em **Participantes e números**, emita números para quem está sem celular: informe o nome e a quantidade. Para complementar uma emissão presencial, selecione o participante já cadastrado. Use o link de impressão do participante para imprimir seus comprovantes, ou **Abrir impressão de números** para imprimir a página atual, com até 100 comprovantes. Guarde o comprovante até o sorteio.
+
+Em **Configurar prêmios e distribuição**, edite fotos, ordem e regras enquanto as inscrições estiverem abertas. Se outro operador tiver alterado a configuração, carregue a configuração atual antes de salvar novamente.
+
+Encerre a distribuição e inicie o sorteio. Para cada prêmio, extraia o número e revele o vencedor. Sem repetição de vencedores, todos os números de quem ganhou deixam de concorrer aos próximos prêmios; por isso, são necessários tantos participantes distintos quanto prêmios. Com repetição habilitada, a mesma pessoa pode ganhar com outro número. O último vencedor revelado finaliza o sorteio. A auditoria pública confere a sequência, os prêmios e as regras congeladas no fechamento.

@@ -41,6 +41,10 @@ const NumberRaffleAuditPage = lazy(() =>
 );
 const MyNumbersPage = lazy(() => import("../pages/number-raffles/MyNumbersPage").then((m) => ({ default: m.MyNumbersPage })));
 
+const PrintRaffleNumbersPage = lazy(() =>
+	import("../pages/number-raffles/PrintRaffleNumbersPage").then((m) => ({ default: m.PrintRaffleNumbersPage }))
+);
+
 export function App() {
 	const { isLoading } = useSession();
 	if (isLoading) return <RouteLoadingState />;
@@ -113,6 +117,14 @@ export function App() {
 					element={
 						<ProtectedRoute>
 							<NumberRaffleOperatorPage />
+						</ProtectedRoute>
+					}
+				/>
+				<Route
+					path="/admin/sorteios/:publicCode/impressao"
+					element={
+						<ProtectedRoute>
+							<PrintRaffleNumbersPage />
 						</ProtectedRoute>
 					}
 				/>

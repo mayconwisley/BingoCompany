@@ -1,10 +1,11 @@
 import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { raffleApi, useRaffle, RaffleBoard, RaffleControls, RaffleQrCode } from "../../features/number-raffles";
-import type { RaffleAction } from "../../features/number-raffles";
+import { raffleApi, useRaffle, RaffleBoard, RaffleControls, RaffleQrCode, RaffleConfigurationForm } from "../../features/number-raffles";
+import type { RaffleAction, RaffleConfiguration } from "../../features/number-raffles";
 import { useAsyncAction } from "../../shared/hooks/useAsyncAction";
 import { AppShell } from "../../shared/ui/AppShell";
 import { PageState } from "../../shared/ui/PageState";
+import { RaffleParticipantsPanel } from "./RaffleParticipantsPanel";
 import { FeedbackMessage } from "../../shared/ui/FeedbackMessage";
 
 export function NumberRaffleOperatorPage() {
@@ -32,15 +33,27 @@ export function NumberRaffleOperatorPage() {
 			inFlight.current = false;
 		}
 	};
+	const configure = async (request: RaffleConfiguration) => {
+		const result = await action.execute(() => raffleApi.configure(publicCode, request), "Configuração salva.");
+		await raffle.reload();
+		return !!result;
+	};
 	return (
 		<AppShell>
 			<main className="admin-page raffle-layout">
 				<Link to="/admin/sorteios">Voltar aos sorteios</Link>
 				<PageState loading={raffle.loading} error={raffle.error} onRetry={raffle.reload} />
-				<FeedbackMessage error={action.error} />
+				<FeedbackMessage error={action.error} success={action.success} />
 				{raffle.data && (
 					<>
 						<RaffleBoard raffle={raffle.data} />
+						<RaffleConfigurationForm raffle={raffle.data} pending={action.isPending} onSave={configure} />
+						<RaffleParticipantsPanel
+							code={publicCode}
+							maximum={raffle.data.numbersPerParticipant}
+							registrationOpen={raffle.data.status === "RegistrationOpen"}
+							onChanged={raffle.reload}
+						/>
 						<RaffleControls
 							raffle={raffle.data}
 							pending={action.isPending}

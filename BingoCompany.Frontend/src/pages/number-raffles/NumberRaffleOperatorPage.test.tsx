@@ -6,7 +6,7 @@ import { raffleApi } from "../../features/number-raffles/api/raffleApi";
 import { useRaffle } from "../../features/number-raffles/hooks/useRaffle";
 import { raffleFixture } from "../../features/number-raffles/tests/raffleFixture";
 import { NumberRaffleOperatorPage } from "./NumberRaffleOperatorPage";
-vi.mock("../../features/number-raffles/api/raffleApi", () => ({ raffleApi: { execute: vi.fn() } }));
+vi.mock("../../features/number-raffles/api/raffleApi", () => ({ raffleApi: { execute: vi.fn(), issued: vi.fn().mockResolvedValue([]) } }));
 vi.mock("../../features/number-raffles/hooks/useRaffle", () => ({ useRaffle: vi.fn() }));
 vi.mock("../../features/number-raffles/components/RaffleQrCode", () => ({ RaffleQrCode: () => null }));
 vi.mock("../../shared/ui/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));

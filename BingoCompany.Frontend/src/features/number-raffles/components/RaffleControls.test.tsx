@@ -5,7 +5,7 @@ import { raffleFixture } from "../tests/raffleFixture";
 
 describe("RaffleControls", () => {
 	it("exige participantes suficientes antes de encerrar distribuição", () => {
-		render(<RaffleControls raffle={raffleFixture({ assignedCount: 1 })} pending={false} onAction={vi.fn()} />);
+		render(<RaffleControls raffle={raffleFixture({ assignedCount: 1, participantCount: 1 })} pending={false} onAction={vi.fn()} />);
 		expect(screen.getByRole("button", { name: "Encerrar distribuição" })).toBeDisabled();
 	});
 	it("solicita fechamento e início nos estados correspondentes", () => {

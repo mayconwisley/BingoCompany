@@ -28,9 +28,13 @@ describe("NumberRafflesPage", () => {
 		);
 		expect(await screen.findByText("Nenhum sorteio nesta página.")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText("Nome do sorteio"), { target: { value: "Festa" } });
-		fireEvent.change(screen.getByLabelText("Prêmios, um por linha"), { target: { value: "TV" } });
+		fireEvent.change(screen.getByLabelText("Prêmio 1"), { target: { value: "TV" } });
 		fireEvent.click(screen.getByRole("button", { name: "Criar sorteio" }));
-		await waitFor(() => expect(raffleApi.create).toHaveBeenCalledWith({ name: "Festa", minimum: 1, maximum: 1000, prizes: ["TV"] }));
+		await waitFor(() =>
+			expect(raffleApi.create).toHaveBeenCalledWith(
+				expect.objectContaining({ name: "Festa", minimum: 1, maximum: 1000, prizes: ["TV"] })
+			)
+		);
 		expect(await screen.findByRole("heading", { name: "Operação criada" })).toBeInTheDocument();
 	});
 });

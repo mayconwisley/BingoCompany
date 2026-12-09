@@ -1,16 +1,17 @@
 namespace BingoCompany.Domain.NumberRaffles;
 
-public sealed class NumberRaffle
+public sealed partial class NumberRaffle
 {
 	public const int MaximumCapacity = 10_000;
 	public const int MaximumPrizes = 100;
 	private string[] _prizes = [];
 	private int[] _drawSequence = [];
+	private readonly List<RafflePrize> _prizeDetails = [];
 	private readonly List<RaffleTicket> _tickets = [];
 	private readonly List<RaffleExtraction> _extractions = [];
 	private readonly List<RaffleAuditEntry> _audit = [];
 	private NumberRaffle() { }
-	public NumberRaffle(Guid companyId, Guid actorId, string name, int minimum, int maximum, IReadOnlyCollection<string> prizes, string publicCode, DateTimeOffset now)
+	public NumberRaffle(Guid companyId, Guid actorId, string name, int minimum, int maximum, IReadOnlyCollection<string> prizes, string publicCode, DateTimeOffset now, int numbersPerParticipant = 1, bool allowRepeatWinners = false, IReadOnlyCollection<RafflePrizeDefinition>? prizeDetails = null)
 	{
 		if (companyId == Guid.Empty || actorId == Guid.Empty) throw new ArgumentException("Informe a empresa e o responsável pelo sorteio.");
 		if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 150) throw new ArgumentException("Informe um nome de até 150 caracteres.");
@@ -25,8 +26,14 @@ public sealed class NumberRaffle
 		Prizes = prizes.Select(p => p.Trim()).ToArray();
 		PublicCode = publicCode;
 		CreatedAt = now;
-		Record(actorId, "Created", "Sorteio criado. Um número por conta; somente números distribuídos concorrem; sem repetição de ganhador.", now);
+		SetConfiguration(name, numbersPerParticipant, allowRepeatWinners, prizeDetails ?? prizes.Select((prize, index) => new RafflePrizeDefinition(index + 1, prize)).ToArray());
+		Record(actorId, "Created", $"Sorteio criado. {NumbersPerParticipant} número(s) por participante. Repetição de ganhador: {AllowRepeatWinners}.", now);
 	}
+	public const int MaximumNumbersPerParticipant = 100;
+	public int ConfigurationRevision { get; private set; }
+	public int NumbersPerParticipant { get; private set; } = 1;
+	public bool AllowRepeatWinners { get; private set; }
+	public IReadOnlyCollection<RafflePrize> PrizeDetails => _prizeDetails;
 	public Guid Id { get; private set; }
 	public int LastAuditSequence { get; private set; }
 	public Guid CompanyId { get; private set; }
@@ -55,22 +62,10 @@ public sealed class NumberRaffle
 	public IReadOnlyCollection<RaffleTicket> Tickets => _tickets;
 	public IReadOnlyCollection<RaffleExtraction> Extractions => _extractions;
 	public IReadOnlyCollection<RaffleAuditEntry> Audit => _audit;
-	public RaffleTicket Assign(Guid accountId, string name, int number, DateTimeOffset now)
-	{
-		var existing = _tickets.SingleOrDefault(t => t.AccountId == accountId);
-		if (existing is not null) return existing;
-		Require(NumberRaffleStatus.RegistrationOpen);
-		if (accountId == Guid.Empty || string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Informe uma conta de participante válida.");
-		if (number < Minimum || number > Maximum || _tickets.Any(t => t.Number == number)) throw new InvalidOperationException("O número não está disponível.");
-		var ticket = new RaffleTicket(Id, accountId, name, number, now);
-		_tickets.Add(ticket);
-		Record(accountId, "NumberAssigned", $"Número {number} distribuído.", now);
-		return ticket;
-	}
 	public void Close(Guid actorId, int[] sequence, string snapshotPayload, string snapshotHash, string payload, string hash, string secret, DateTimeOffset now)
 	{
 		Require(NumberRaffleStatus.RegistrationOpen);
-		if (_tickets.Count < Prizes.Length) throw new InvalidOperationException("Distribua ao menos um número por prêmio antes de fechar as inscrições.");
+		if ((AllowRepeatWinners ? _tickets.Count : _tickets.Select(t => t.ParticipantId).Distinct().Count()) < Prizes.Length) throw new InvalidOperationException("Não há participantes elegíveis suficientes para os prêmios e a regra de repetição configurada.");
 		if (!sequence.Order().SequenceEqual(_tickets.Select(t => t.Number).Order())) throw new InvalidOperationException("A sequência deve conter exatamente os números distribuídos, sem repetição.");
 		if (new[] { snapshotPayload, snapshotHash, payload, hash, secret }.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("O compromisso de auditoria está incompleto.");
 		DrawSequence = sequence.ToArray();
@@ -98,7 +93,12 @@ public sealed class NumberRaffle
 		if (expectedPosition != _extractions.Count + 1) throw new InvalidOperationException("O sorteio foi atualizado. Recarregue antes de extrair.");
 		if (_extractions.Any(e => !e.RevealedAt.HasValue)) throw new InvalidOperationException("Revele o vencedor atual antes da próxima extração.");
 		if (_extractions.Count >= Prizes.Length) throw new InvalidOperationException("Todos os prêmios já foram sorteados.");
-		var extraction = new RaffleExtraction(Id, requestId, expectedPosition, DrawSequence[_extractions.Count], Prizes[_extractions.Count], now);
+		var usedNumbers = _extractions.Select(item => item.Number).ToHashSet();
+		var participantsByNumber = _tickets.ToDictionary(ticket => ticket.Number, ticket => ticket.ParticipantId);
+		var previousWinners = _extractions.Select(item => participantsByNumber[item.Number]).ToHashSet();
+		var next = DrawSequence.FirstOrDefault(number => !usedNumbers.Contains(number) && (AllowRepeatWinners || !previousWinners.Contains(participantsByNumber[number])));
+		if (next == 0) throw new InvalidOperationException("Não há participantes elegíveis para o próximo prêmio.");
+		var extraction = new RaffleExtraction(Id, requestId, expectedPosition, next, Prizes[_extractions.Count], now, _prizeDetails.SingleOrDefault(prize => prize.Position == expectedPosition)?.ImageDataUrl);
 		_extractions.Add(extraction);
 		Record(actorId, "NumberDrawn", $"Extração {extraction.Position}: número {extraction.Number}.", now);
 		return extraction;

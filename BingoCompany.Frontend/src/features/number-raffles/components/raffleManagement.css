@@ -1,0 +1,71 @@
+.raffle-prize-editor,
+.raffle-settings-fields {
+	border: 0;
+	padding: 0;
+	min-width: 0;
+	margin: 1rem 0;
+}
+.raffle-prize-editor legend {
+	font-weight: 800;
+	font-size: 1.2rem;
+}
+.raffle-photo-preview img,
+.raffle-prize-photo {
+	display: block;
+	max-width: 100%;
+	width: 18rem;
+	max-height: 18rem;
+	object-fit: contain;
+	border-radius: 14px;
+	margin: 0.75rem auto;
+}
+.raffle-photo-preview img {
+	margin-left: 0;
+}
+.raffle-repeat-rule {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+.raffle-repeat-rule input {
+	width: auto;
+	flex: none;
+}
+.raffle-number-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	padding: 0;
+	list-style: none;
+}
+.raffle-number-list li {
+	font-size: 1.75rem;
+	font-weight: 900;
+	padding: 0.7rem 1rem;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+}
+.raffle-issued-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+.raffle-issued-table th,
+.raffle-issued-table td {
+	padding: 0.7rem;
+	text-align: left;
+	border-bottom: 1px solid var(--line);
+}
+.raffle-issued-overflow {
+	overflow-x: auto;
+}
+.raffle-prize-editor .prize-header {
+	flex-wrap: wrap;
+}
+
+.raffle-prize-thumbnail {
+	width: 5rem;
+	height: 4rem;
+	object-fit: contain;
+	vertical-align: middle;
+	margin: 0.5rem;
+}

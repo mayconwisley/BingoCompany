@@ -24,20 +24,29 @@ public sealed class NumberRaffleRepository(BingoDbContext db) : INumberRaffleRep
 						extraction.Id, extraction.Position, extraction.Number, extraction.Prize, extraction.DrawnAt, extraction.RevealedAt,
 						extraction.RevealedAt.HasValue
 							? raffle.Tickets.Where(ticket => ticket.Number == extraction.Number).Select(ticket => ticket.ParticipantName).FirstOrDefault()
-							: null))
+							: null, extraction.PrizeImageDataUrl))
 					.ToArray(),
-				raffle.Status == NumberRaffleStatus.Finished || raffle.Status == NumberRaffleStatus.Cancelled ? raffle.CommitmentPayload : null))
+				raffle.Status == NumberRaffleStatus.Finished || raffle.Status == NumberRaffleStatus.Cancelled ? raffle.CommitmentPayload : null,
+				raffle.NumbersPerParticipant, raffle.AllowRepeatWinners, raffle.Tickets.Select(ticket => ticket.ParticipantId).Distinct().Count(), raffle.ConfigurationRevision,
+				raffle.PrizeDetails.OrderBy(prize => prize.Position).Select(prize => new RafflePrizeDefinition(prize.Position, prize.Name, prize.ImageDataUrl)).ToArray()))
 			.SingleOrDefaultAsync(cancellationToken);
 
-	public Task<RaffleParticipation?> ReadTicket(string publicCode, Guid accountId, CancellationToken cancellationToken) =>
-		db.Set<RaffleTicket>()
-			.AsNoTracking()
-			.Where(ticket => ticket.AccountId == accountId)
-			.Join(db.Set<NumberRaffle>().Where(raffle => raffle.PublicCode == publicCode),
-				ticket => ticket.RaffleId,
-				raffle => raffle.Id,
-				(ticket, raffle) => new RaffleParticipation(raffle.PublicCode, raffle.Name, ticket.Number, ticket.AssignedAt, raffle.Status))
-			.SingleOrDefaultAsync(cancellationToken);
+	public async Task<RaffleParticipation?> ReadTicket(string publicCode, Guid accountId, CancellationToken cancellationToken)
+	{
+		var tickets = await db.Set<RaffleTicket>().AsNoTracking().Where(ticket => ticket.AccountId == accountId).OrderBy(ticket => ticket.Number)
+			.Join(db.Set<NumberRaffle>().Where(raffle => raffle.PublicCode == publicCode), ticket => ticket.RaffleId, raffle => raffle.Id,
+				(ticket, raffle) => new RaffleParticipation(raffle.PublicCode, raffle.Name, ticket.Number, ticket.AssignedAt, raffle.Status)).ToArrayAsync(cancellationToken);
+		return tickets.Length == 0 ? null : tickets[0] with { Numbers = tickets.Select(ticket => ticket.Number).ToArray() };
+	}
+
+	public async Task<IReadOnlyCollection<RaffleIssuedTicket>> ReadIssuedTickets(string code, Guid companyId, Guid? participantId, int page, CancellationToken cancellationToken) =>
+		await db.Set<RaffleTicket>().AsNoTracking()
+			.Where(ticket => (!participantId.HasValue || ticket.ParticipantId == participantId)
+				&& db.Set<NumberRaffle>().Any(raffle => raffle.Id == ticket.RaffleId && raffle.PublicCode == code && raffle.CompanyId == companyId))
+			.OrderBy(ticket => ticket.AssignedAt).ThenBy(ticket => ticket.Id)
+			.Skip((page - 1) * 100).Take(100)
+			.Select(ticket => new RaffleIssuedTicket(ticket.Id, ticket.ParticipantId, ticket.ParticipantName, ticket.Number, !ticket.AccountId.HasValue, ticket.AssignedAt))
+			.ToArrayAsync(cancellationToken);
 
 	public async Task<IReadOnlyCollection<NumberRaffle>> List(Guid companyId, int page, int pageSize, CancellationToken cancellationToken) =>
 	 await db.Set<NumberRaffle>().AsNoTracking().Where(r => r.CompanyId == companyId).OrderByDescending(r => r.CreatedAt).ThenBy(r => r.Id).Skip((page - 1) * pageSize).Take(pageSize).ToArrayAsync(cancellationToken);
@@ -58,6 +67,7 @@ public sealed class NumberRaffleRepository(BingoDbContext db) : INumberRaffleRep
 			if (raffle is null || (companyId.HasValue && raffle.CompanyId != companyId.Value)) return null;
 			await db.Entry(raffle).Collection(r => r.Tickets).LoadAsync(cancellationToken);
 			await db.Entry(raffle).Collection(r => r.Extractions).LoadAsync(cancellationToken);
+			await db.Entry(raffle).Collection(r => r.PrizeDetails).LoadAsync(cancellationToken);
 			var result = change(raffle);
 			await db.SaveChangesAsync(cancellationToken);
 			await transaction.CommitAsync(cancellationToken);

@@ -69,4 +69,27 @@ describe("NumberRafflePage", () => {
 		);
 		expect(raffleApi.ticket).not.toHaveBeenCalled();
 	});
+	it("apresenta todos os números do lote definido pela organização", async () => {
+		vi.mocked(useRaffle).mockReturnValue({
+			data: raffleFixture({ numbersPerParticipant: 3 }),
+			error: undefined,
+			loading: false,
+			reload: vi.fn()
+		});
+		vi.mocked(raffleApi.join).mockResolvedValue({
+			publicCode: "CODE",
+			raffleName: "Festa",
+			number: 37,
+			numbers: [37, 38, 39],
+			assignedAt: "2026-12-09T00:00:00Z",
+			status: "RegistrationOpen"
+		});
+		mount();
+		const button = await screen.findByRole("button", { name: "Receber meus 3 números" });
+		await vi.waitFor(() => expect(button).toBeEnabled());
+		fireEvent.click(button);
+		expect(await screen.findByRole("list", { name: "Seus números" })).toHaveTextContent("37");
+		expect(screen.getByText("38")).toBeInTheDocument();
+		expect(screen.getByText("39")).toBeInTheDocument();
+	});
 });

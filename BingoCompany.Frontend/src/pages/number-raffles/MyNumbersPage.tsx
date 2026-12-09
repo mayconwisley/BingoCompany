@@ -29,7 +29,7 @@ export function MyNumbersPage() {
 									<Link to={`/sorteios/${n.publicCode}`}>{n.raffleName}</Link>
 								</h2>
 								<p>
-									Número: <strong>{n.number}</strong> · {raffleStatusLabel[n.status]}
+									Números: <strong>{(n.numbers ?? [n.number]).join(", ")}</strong> · {raffleStatusLabel[n.status]}
 								</p>
 							</article>
 						))}

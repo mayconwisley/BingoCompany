@@ -24,6 +24,9 @@ public sealed class NumberRafflePostgresTests(NumberRafflePostgresFixture databa
 		Assert.Contains("20261209011843_AddNumberRaffles", await db.Database.GetAppliedMigrationsAsync());
 		var previousRaffle = await db.Set<NumberRaffle>().AsNoTracking().SingleAsync(raffle => raffle.Id == database.ExistingRaffleId);
 		Assert.Equal(2, previousRaffle.LastAuditSequence);
+		Assert.Equal(1, previousRaffle.NumbersPerParticipant);
+		Assert.NotEqual(Guid.Empty, (await db.Set<RaffleTicket>().AsNoTracking().SingleAsync(ticket => ticket.RaffleId == previousRaffle.Id)).ParticipantId);
+		Assert.Single(await db.Set<RafflePrize>().Where(prize => prize.RaffleId == previousRaffle.Id).ToArrayAsync());
 		var previousAudit = await new NumberRaffleRepository(db).GetAudit(previousRaffle.PublicCode, 1, 50, default);
 		Assert.Equal(new[] { 1, 2 }, previousAudit.Select(entry => entry.Sequence));
 		await Service(db).Execute(previousRaffle.PublicCode, previousRaffle.CompanyId, Guid.NewGuid(), "cancel", default, 0, default, "Teste de continuação da sequência", default);
@@ -116,6 +119,44 @@ public sealed class NumberRafflePostgresTests(NumberRafflePostgresFixture databa
 		await using var read = database.CreateContext();
 		Assert.Equal(NumberRaffleStatus.RegistrationOpen, (await Service(read).Get(setup.Code, default))!.Status);
 		Assert.False(await read.Set<RaffleAuditEntry>().AnyAsync(entry => entry.RaffleId == setup.Id && entry.Action == "Cancelled"));
+	}
+
+	[PostgresFact]
+	public async Task Multiple_digital_and_printed_numbers_prize_edits_and_receipts_are_persisted_safely()
+	{
+		var setup = await CreateRaffle(1, 30, 2, ["A", "B"]);
+		await using (var db = database.CreateContext())
+		{
+			await Service(db).Configure(setup.Code, setup.CompanyId, setup.ActorId, new("Festa", 3, false, [new(1, "B"), new(2, "A")], 0), default);
+		}
+		var batches = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Join(setup.Code, setup.AccountIds[0])));
+		Assert.All(batches, batch => Assert.Equal(3, batch!.Numbers!.Length));
+		await Join(setup.Code, setup.AccountIds[1]);
+		var request = new IssuePrintedRaffleNumbers(Guid.NewGuid(), "Participante sem celular", 2);
+		await using (var db = database.CreateContext())
+		{
+			var service = Service(db);
+			var printed = await service.IssuePrinted(setup.Code, setup.CompanyId, setup.ActorId, request, default);
+			Assert.Equal(2, printed!.Count);
+			var repeated = await service.IssuePrinted(setup.Code, setup.CompanyId, setup.ActorId, request, default);
+			Assert.Equal(printed.Select(ticket => ticket.TicketId), repeated!.Select(ticket => ticket.TicketId));
+			Assert.Null(await service.IssuePrinted(setup.Code, Guid.NewGuid(), setup.ActorId, request, default));
+			Assert.Empty(await service.IssuedTickets(setup.Code, Guid.NewGuid(), null, 1, default));
+			Assert.Equal(8, (await service.IssuedTickets(setup.Code, setup.CompanyId, null, 1, default)).Count);
+			var participation = await service.GetTicket(setup.Code, setup.AccountIds[0], default);
+			Assert.Equal(batches[0]!.Numbers, participation!.Numbers);
+			Assert.Equal(batches[0]!.Number, participation.Number);
+			Assert.Equal(3, (await service.Mine(setup.AccountIds[0], 1, default)).Single().Numbers!.Length);
+			var view = await service.Get(setup.Code, default);
+			Assert.Equal(3, view!.NumbersPerParticipant);
+			Assert.Equal(3, view.ParticipantCount);
+			Assert.Equal(new[] { "B", "A" }, view.Prizes);
+		}
+		await Execute(setup, "close");
+		await using (var db = database.CreateContext())
+		{
+			await Assert.ThrowsAsync<InvalidOperationException>(() => Service(db).IssuePrinted(setup.Code, setup.CompanyId, setup.ActorId, new(Guid.NewGuid(), "Late", 1), default));
+		}
 	}
 
 	private async Task<TestRaffle> CreateRaffle(int minimum, int maximum, int participants, string[]? prizes = null)

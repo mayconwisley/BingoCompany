@@ -39,8 +39,11 @@ export function NumberRaffleAuditPage() {
 						<section className="panel">
 							<h2>Comprovante verificável</h2>
 							<p>
-								A distribuição é gratuita, com um número por conta. Somente números distribuídos concorrem. Não há repetição
-								de ganhador.
+								Distribuição de até {raffle.data.numbersPerParticipant} número(s) por participante. Somente números
+								distribuídos concorrem.{" "}
+								{raffle.data.allowRepeatWinners
+									? "O participante pode ganhar novamente com outro número."
+									: "Cada participante pode ganhar uma única vez."}
 							</p>
 							<p>
 								Os hashes usam SHA-256 sobre os bytes UTF-8 dos textos JSON exatos abaixo, sem reformatação. Compare o hash

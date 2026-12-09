@@ -1,4 +1,4 @@
-import type { MyRaffleNumber, RaffleAuditEntry, RaffleStatus, RaffleSummary, RaffleView } from "../model/types";
+import type { RaffleIssuedTicket, MyRaffleNumber, RaffleAuditEntry, RaffleStatus, RaffleSummary, RaffleView } from "../model/types";
 
 function invalid(): never {
 	throw new Error("Resposta inválida do serviço de sorteios.");
@@ -14,6 +14,9 @@ function string(value: unknown): string {
 }
 function integer(value: unknown): number {
 	return typeof value === "number" && Number.isSafeInteger(value) ? value : invalid();
+}
+function boolean(value: unknown): boolean {
+	return typeof value === "boolean" ? value : invalid();
 }
 function nullableString(value: unknown): string | null {
 	return value === null ? null : string(value);
@@ -45,6 +48,14 @@ export function view(value: unknown): RaffleView {
 	return {
 		...base(v),
 		prizes: array(v.prizes, string),
+		prizeDetails: array(v.prizeDetails, (item) => {
+			const p = object(item);
+			return { position: integer(p.position), name: string(p.name), imageDataUrl: nullableString(p.imageDataUrl) };
+		}),
+		numbersPerParticipant: integer(v.numbersPerParticipant),
+		allowRepeatWinners: boolean(v.allowRepeatWinners),
+		participantCount: integer(v.participantCount),
+		revision: integer(v.revision),
 		assignedCount: integer(v.assignedCount),
 		closedAt: nullableString(v.closedAt),
 		snapshotPayload: nullableString(v.snapshotPayload),
@@ -58,6 +69,7 @@ export function view(value: unknown): RaffleView {
 				position: integer(e.position),
 				number: integer(e.number),
 				prize: string(e.prize),
+				prizeImageDataUrl: e.prizeImageDataUrl == null ? null : string(e.prizeImageDataUrl),
 				drawnAt: string(e.drawnAt),
 				revealedAt: nullableString(e.revealedAt),
 				winnerName: nullableString(e.winnerName)
@@ -71,6 +83,7 @@ export function ticket(value: unknown): MyRaffleNumber {
 		publicCode: string(v.publicCode),
 		raffleName: string(v.raffleName),
 		number: integer(v.number),
+		numbers: v.numbers == null ? [integer(v.number)] : array(v.numbers, integer),
 		assignedAt: string(v.assignedAt),
 		status: status(v.status)
 	};
@@ -78,4 +91,16 @@ export function ticket(value: unknown): MyRaffleNumber {
 export function audit(value: unknown): RaffleAuditEntry {
 	const v = object(value);
 	return { id: string(v.id), action: string(v.action), details: string(v.details), occurredAt: string(v.occurredAt) };
+}
+
+export function issuedTicket(value: unknown): RaffleIssuedTicket {
+	const v = object(value);
+	return {
+		ticketId: string(v.ticketId),
+		participantId: string(v.participantId),
+		participantName: string(v.participantName),
+		number: integer(v.number),
+		isPrinted: boolean(v.isPrinted),
+		assignedAt: string(v.assignedAt)
+	};
 }

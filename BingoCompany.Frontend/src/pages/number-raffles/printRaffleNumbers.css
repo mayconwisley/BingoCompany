@@ -1,0 +1,46 @@
+.raffle-print-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 1rem;
+}
+.raffle-print-ticket {
+	border: 1px dashed var(--line);
+	border-radius: 10px;
+	padding: 1.25rem;
+	break-inside: avoid;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+.raffle-print-ticket header span {
+	display: block;
+}
+.raffle-print-number {
+	display: block;
+	font-size: 4rem;
+}
+@media print {
+	@page {
+		size: A4;
+		margin: 10mm;
+	}
+	.topbar,
+	.mobile-navigation,
+	.raffle-print-actions,
+	footer {
+		display: none !important;
+	}
+	.raffle-print-page {
+		padding: 0 !important;
+		margin: 0 !important;
+		max-width: none !important;
+	}
+	.raffle-print-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 5mm;
+	}
+	.raffle-print-ticket {
+		color: #000;
+		background: #fff;
+		border-color: #000;
+	}
+}

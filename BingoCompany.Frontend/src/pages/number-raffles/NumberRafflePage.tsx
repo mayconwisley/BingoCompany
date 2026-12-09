@@ -29,14 +29,22 @@ export function NumberRafflePage() {
 				{raffle.data && (
 					<>
 						<section className="panel">
-							<h2>Seu número</h2>
+							<h2>{raffle.data.numbersPerParticipant === 1 ? "Seu número" : "Seus números"}</h2>
 							{participant ? (
 								<>
 									<PageState loading={mine.loading} error={mine.error} onRetry={mine.reload} />
 									{mine.data ? (
 										<div aria-live="polite">
-											<strong className="raffle-number">{mine.data.number}</strong>
-											<p>Seu número está guardado na sua conta. Acesse “Meus números” quando precisar.</p>
+											{(mine.data.numbers ?? [mine.data.number]).length === 1 ? (
+												<strong className="raffle-number">{mine.data.number}</strong>
+											) : (
+												<ul className="raffle-number-list" aria-label="Seus números">
+													{(mine.data.numbers ?? [mine.data.number]).map((number) => (
+														<li key={number}>{number}</li>
+													))}
+												</ul>
+											)}
+											<p>Seus números estão guardados na sua conta. Acesse “Meus números” quando precisar.</p>
 										</div>
 									) : (
 										<button
@@ -51,7 +59,9 @@ export function NumberRafflePage() {
 												void join();
 											}}
 										>
-											Receber meu número
+											{raffle.data.numbersPerParticipant === 1
+												? "Receber meu número"
+												: `Receber meus ${raffle.data.numbersPerParticipant} números`}
 										</button>
 									)}
 								</>
@@ -64,6 +74,18 @@ export function NumberRafflePage() {
 								</p>
 							)}
 							<FeedbackMessage error={action.error} />
+							{mine.data &&
+								raffle.data.status === "RegistrationOpen" &&
+								(mine.data.numbers ?? [mine.data.number]).length < raffle.data.numbersPerParticipant && (
+									<button
+										disabled={action.isPending}
+										onClick={() => {
+											void join();
+										}}
+									>
+										Completar meu lote de números
+									</button>
+								)}
 							<Link to="/meus-numeros">Meus números</Link>
 						</section>
 						<RaffleBoard raffle={raffle.data} />

@@ -221,3 +221,23 @@ Os arquivos HTTP foram separados por responsabilidade para não concentrar todos
 - [`BingoCompany.Api/http/cards.http`](../BingoCompany.Api/http/cards.http)
 
 Eles usam valores de exemplo. Após criar um evento, substitua `@eventId`, `@roundId`, `@publicCode`, `@cardCode` e `@participantId` pelos valores retornados. O cliente HTTP deve manter os cookies recebidos no cadastro/login para testar rotas autenticadas. Mantenha `@origin` igual a uma origem autorizada — localmente, `http://localhost:5173`; no Compose, `http://localhost:8080`.
+
+
+## Sorteios de números: configuração e emissão
+
+Os endpoints administrativos exigem autenticação de empresa e validam a propriedade do sorteio. O código público sozinho não autoriza consultar participantes ou emitir comprovantes.
+
+| Método | Rota | Finalidade |
+| --- | --- | --- |
+| POST | `/api/company/number-raffles` | Criar com `name`, `minimum`, `maximum`, `prizes` (nomes), `prizeDetails` (objetos), `numbersPerParticipant` e `allowRepeatWinners`. |
+| PUT | `/api/company/number-raffles/{code}/configuration` | Editar antes do fechamento, enviando `name`, `numbersPerParticipant`, `allowRepeatWinners`, `prizes` (objetos) e `expectedRevision`. |
+| POST | `/api/company/number-raffles/{code}/printed-numbers` | Emitir com `requestId`, `participantName`, `quantity` e `participantId` opcional para completar uma participação presencial existente. |
+| GET | `/api/company/number-raffles/{code}/issued-numbers?page=1&participantId={id}` | Consultar comprovantes administrativos, até 100 por página. O filtro de participante é opcional. |
+
+Cada definição de prêmio contém `position` (sequência contínua iniciada em 1), `name` e `imageDataUrl` opcional. Somente JPEG, PNG e WebP em base64 são aceitos, com até 2 MB decodificados por imagem e 8 MB no conjunto. A configuração possui revisão própria, independente da sequência de auditoria; uma edição desatualizada retorna 409.
+
+O padrão é `numbersPerParticipant: 1` e `allowRepeatWinners: false`. A inscrição digital existente entrega o lote configurado de uma vez. Respostas de participação incluem `numbers` ordenados; `number` continua disponível por compatibilidade e corresponde ao primeiro número dessa lista. Recuperar a participação não gera novos números, salvo complemento autorizado pelo aumento da quantidade durante as inscrições.
+
+A emissão presencial é atômica e idempotente por `requestId`. Repetir a chave com os mesmos dados recupera os comprovantes; alterar os dados da emissão retorna 409. O retorno administrativo possui `ticketId`, `participantId`, `participantName`, `number`, `isPrinted` e `assignedAt`. Esses identificadores não são credenciais de acesso. Listagens públicas não retornam os comprovantes administrativos.
+
+O estado público inclui `numbersPerParticipant`, `allowRepeatWinners`, `participantCount`, `revision` e `prizeDetails`. Extrações incluem `prizeImageDataUrl`; o nome do vencedor continua oculto até a revelação. No fechamento, o comprovante versão 2 compromete as regras, a ordem e os hashes das fotos e a associação entre números e identificadores anônimos de participação. A sequência é percorrida sem repetir números; quando não há repetição de vencedores, os outros números de quem já venceu são ignorados. Comprovantes históricos versão 1 permanecem válidos.

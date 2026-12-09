@@ -8,18 +8,48 @@ export type RaffleSummary = {
 	status: RaffleStatus;
 	createdAt: string;
 };
-export type RaffleDraft = { name: string; minimum: number; maximum: number; prizes: string[] };
+export type RafflePrizeDefinition = { position: number; name: string; imageDataUrl: string | null };
+export type RafflePrizeDraft = { key: string; name: string; imageDataUrl: string | null };
+export type RaffleSettings = {
+	name: string;
+	numbersPerParticipant: number;
+	allowRepeatWinners: boolean;
+	prizeDetails: RafflePrizeDefinition[];
+};
+export type RaffleDraft = RaffleSettings & { minimum: number; maximum: number; prizes: string[] };
+export type RaffleConfiguration = {
+	name: string;
+	numbersPerParticipant: number;
+	allowRepeatWinners: boolean;
+	prizes: RafflePrizeDefinition[];
+	expectedRevision: number;
+};
+export type PrintedNumberRequest = { requestId: string; participantName: string; quantity: number; participantId?: string };
+export type RaffleIssuedTicket = {
+	ticketId: string;
+	participantId: string;
+	participantName: string;
+	number: number;
+	isPrinted: boolean;
+	assignedAt: string;
+};
 export type RaffleExtraction = {
 	id: string;
 	position: number;
 	number: number;
 	prize: string;
+	prizeImageDataUrl?: string | null;
 	drawnAt: string;
 	revealedAt: string | null;
 	winnerName: string | null;
 };
 export type RaffleView = Omit<RaffleSummary, "createdAt"> & {
 	prizes: string[];
+	prizeDetails: RafflePrizeDefinition[];
+	numbersPerParticipant: number;
+	allowRepeatWinners: boolean;
+	participantCount: number;
+	revision: number;
 	assignedCount: number;
 	closedAt: string | null;
 	snapshotPayload: string | null;
@@ -28,7 +58,14 @@ export type RaffleView = Omit<RaffleSummary, "createdAt"> & {
 	extractions: RaffleExtraction[];
 	verificationPayload: string | null;
 };
-export type MyRaffleNumber = { publicCode: string; raffleName: string; number: number; assignedAt: string; status: RaffleStatus };
+export type MyRaffleNumber = {
+	publicCode: string;
+	raffleName: string;
+	number: number;
+	numbers?: number[];
+	assignedAt: string;
+	status: RaffleStatus;
+};
 export type RaffleAuditEntry = { id: string; action: string; details: string; occurredAt: string };
 export type RaffleAction = "close" | "start" | "draw" | "reveal" | "cancel";
 export const raffleStatusLabel: Record<RaffleStatus, string> = {

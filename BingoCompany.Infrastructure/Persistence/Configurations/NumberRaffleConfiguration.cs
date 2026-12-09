@@ -20,6 +20,7 @@ public sealed class NumberRaffleConfiguration : IEntityTypeConfiguration<NumberR
 		builder.HasIndex(r => r.PublicCode).IsUnique();
 		builder.HasIndex(r => new { r.CompanyId, r.CreatedAt });
 		builder.HasOne<Company>().WithMany().HasForeignKey(r => r.CompanyId).OnDelete(DeleteBehavior.Restrict);
+		builder.HasMany(r => r.PrizeDetails).WithOne().HasForeignKey(prize => prize.RaffleId);
 		builder.HasMany(r => r.Tickets).WithOne().HasForeignKey(t => t.RaffleId);
 		builder.HasMany(r => r.Extractions).WithOne().HasForeignKey(e => e.RaffleId);
 		builder.HasMany(r => r.Audit).WithOne().HasForeignKey(e => e.RaffleId);

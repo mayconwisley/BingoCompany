@@ -51,3 +51,62 @@ describe("verifyRaffle", () => {
 		expect(await verifyRaffle({ ...raffle, verificationPayload, sequenceHash: await hash(verificationPayload) })).toBe(false);
 	});
 });
+
+it("confere exclusões por participante e o hash da foto no comprovante versão dois", async () => {
+	const photo = "data:image/png;base64,iVBORw0KGgo=";
+	const ownerA = "00000000-0000-4000-8000-000000000001";
+	const ownerB = "00000000-0000-4000-8000-000000000002";
+	const snapshotPayload = JSON.stringify({
+		version: 2,
+		raffleId: "raffle-1",
+		minimum: 1,
+		maximum: 100,
+		prizes: ["TV", "Bicicleta"],
+		numbersPerParticipant: 2,
+		allowRepeatWinners: false,
+		eligibleNumbers: [1, 2, 3],
+		participants: [
+			{ number: 1, participantId: ownerA },
+			{ number: 2, participantId: ownerA },
+			{ number: 3, participantId: ownerB }
+		],
+		prizeDetails: [
+			{ position: 1, name: "TV", imageHash: await hash(photo) },
+			{ position: 2, name: "Bicicleta", imageHash: null }
+		]
+	});
+	const snapshotHash = await hash(snapshotPayload);
+	const verificationPayload = JSON.stringify({ version: 2, snapshotHash, sequence: [1, 2, 3], secret: "A".repeat(64) });
+	const raffle = raffleFixture({
+		status: "Cancelled",
+		numbersPerParticipant: 2,
+		prizeDetails: [
+			{ position: 1, name: "TV", imageDataUrl: photo },
+			{ position: 2, name: "Bicicleta", imageDataUrl: null }
+		],
+		participantCount: 2,
+		assignedCount: 3,
+		snapshotPayload,
+		snapshotHash,
+		verificationPayload,
+		sequenceHash: await hash(verificationPayload),
+		extractions: [
+			{
+				id: "d1",
+				position: 1,
+				number: 1,
+				prize: "TV",
+				prizeImageDataUrl: photo,
+				drawnAt: "2026-12-09T00:00:00Z",
+				revealedAt: null,
+				winnerName: null
+			},
+			{ id: "d2", position: 2, number: 3, prize: "Bicicleta", drawnAt: "2026-12-09T00:00:01Z", revealedAt: null, winnerName: null }
+		]
+	});
+	expect(await verifyRaffle(raffle)).toBe(true);
+	expect(
+		await verifyRaffle({ ...raffle, prizeDetails: [{ ...raffle.prizeDetails[0], imageDataUrl: photo + "A" }, raffle.prizeDetails[1]] })
+	).toBe(false);
+	expect(await verifyRaffle({ ...raffle, extractions: [raffle.extractions[0], { ...raffle.extractions[1], number: 2 }] })).toBe(false);
+});
