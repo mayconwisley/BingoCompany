@@ -1,0 +1,82 @@
+.event-modality-navigation {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	margin-bottom: 2rem;
+}
+.event-modality-option {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	min-width: 0;
+	padding: 1.2rem;
+	border: 1px solid var(--line);
+	border-radius: 18px;
+	color: var(--text);
+	background: var(--surface);
+	text-decoration: none;
+}
+.event-modality-option[aria-current="page"] {
+	border-color: var(--primary);
+	background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+	box-shadow: inset 0 0 0 1px var(--primary);
+}
+.event-modality-option:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 4px;
+}
+.event-modality-icon {
+	display: grid;
+	place-items: center;
+	flex: 0 0 2.75rem;
+	height: 2.75rem;
+	border-radius: 12px;
+	color: var(--primary-strong);
+	background: var(--surface-alt);
+	font-weight: 900;
+}
+.event-modality-option strong,
+.event-modality-option small {
+	display: block;
+}
+.event-modality-option small {
+	margin-top: 0.35rem;
+	color: var(--muted);
+	line-height: 1.5;
+}
+.admin-modality-summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+.admin-modality-summary h2 {
+	margin: 0;
+}
+.admin-modality-summary .eyebrow {
+	margin-bottom: 0.4rem;
+}
+.admin-event-card {
+	min-width: 0;
+}
+.admin-event-card h2,
+.admin-event-card .event-public-code {
+	overflow-wrap: anywhere;
+}
+.admin-event-card .event-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.admin-event-card .event-primary-action {
+	grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+	.event-modality-navigation {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.admin-modality-summary {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+}

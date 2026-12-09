@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bingoApi } from "../../features/bingo/api/bingoApi";
+import { raffleApi } from "../../features/number-raffles";
+import { NumberRafflesPage } from "../number-raffles/NumberRafflesPage";
 import { AdminPage } from "./AdminPage";
 vi.mock("../../features/bingo/api/bingoApi", () => ({ bingoApi: { listEvents: vi.fn(), createEvent: vi.fn() } }));
+vi.mock("../../features/number-raffles/api/raffleApi", () => ({ raffleApi: { list: vi.fn(), create: vi.fn() } }));
 vi.mock("../../shared/ui/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 describe("AdminPage", () => {
 	beforeEach(() =>
@@ -120,5 +123,25 @@ describe("AdminPage", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Criar evento" }));
 
 		await waitFor(() => expect(bingoApi.createEvent).toHaveBeenCalledWith({ name: "Festa", markingMode: "AssistedManual" }));
+	});
+	it("alterna modalidades na mesma central e carrega apenas a lista selecionada", async () => {
+		vi.mocked(raffleApi.list).mockClear().mockResolvedValue([]);
+		render(
+			<MemoryRouter initialEntries={["/admin"]}>
+				<Routes>
+					<Route path="/admin" element={<AdminPage />} />
+					<Route path="/admin/sorteios" element={<NumberRafflesPage />} />
+				</Routes>
+			</MemoryRouter>
+		);
+		expect(screen.getByRole("link", { name: "Bingo" })).toHaveAttribute("aria-current", "page");
+		expect(raffleApi.list).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("link", { name: "Sorteios de números" }));
+		expect(await screen.findByText("Nenhum sorteio nesta página.")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Sorteios de números" })).toHaveAttribute("aria-current", "page");
+		expect(screen.queryByLabelText("Modo de marcação")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Número inicial")).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("link", { name: "Bingo" }));
+		expect(await screen.findByLabelText("Modo de marcação")).toBeInTheDocument();
 	});
 });

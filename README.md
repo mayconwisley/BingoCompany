@@ -269,3 +269,6 @@ A auditoria de sorteios numéricos usa uma sequência crescente persistida por s
 
 
 Para homologação no navegador, confira o acesso pelo link do QR Code, cadastro em viewport de celular, recuperação do mesmo número em “Meus números”, fechamento da distribuição, extrações, ocultação do nome antes da revelação, conclusão e verificação do comprovante. O cadastro de participante permanece visível em telas pequenas e mantém o retorno ao sorteio após autenticação. Com a aplicação aberta no depurador, use `-Configuration Homologation` no script PostgreSQL para separar os arquivos de build dos usados pela aplicação em execução.
+
+
+A central de eventos em `/admin` permite alternar entre **Bingo** e **Sorteios de números**. Cada modalidade possui formulário e listagem próprios, com o mesmo padrão visual de cartões: situação, código público, data de criação e atalhos de gerenciamento, telão e auditoria. A listagem de sorteios em `/admin/sorteios` informa a quantidade da página atual, sem apresentar esse valor como total geral. Eventos finalizados ou cancelados continuam acessíveis para consulta e auditoria.

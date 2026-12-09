@@ -1,0 +1,14 @@
+.raffle-creation-fields .raffle-full-width {
+	grid-column: 1 / -1;
+}
+.raffle-creation-fields {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.raffle-creation-fields textarea {
+	margin: 0.5rem 0 0.45rem;
+}
+@media (max-width: 600px) {
+	.raffle-creation-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
