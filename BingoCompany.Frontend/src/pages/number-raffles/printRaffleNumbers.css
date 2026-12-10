@@ -44,3 +44,11 @@
 		border-color: #000;
 	}
 }
+
+.raffle-print-qr {
+	width: 9rem;
+	height: 9rem;
+	display: block;
+	margin: 0.75rem auto;
+	background: white;
+}

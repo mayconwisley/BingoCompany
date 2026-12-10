@@ -12,6 +12,7 @@ public interface INumberRaffleRepository
 	Task<IReadOnlyCollection<NumberRaffle>> ListForParticipant(Guid accountId, int page, int pageSize, CancellationToken cancellationToken);
 	Task<IReadOnlyCollection<RaffleAuditEntry>> GetAudit(string publicCode, int page, int pageSize, CancellationToken cancellationToken);
 	Task<IReadOnlyCollection<RaffleIssuedTicket>> ReadIssuedTickets(string code, Guid companyId, Guid? participantId, int page, CancellationToken cancellationToken);
+	Task<IReadOnlyCollection<RafflePrintedNumberView>> ReadPrintedNumbers(string code, Guid companyId, Guid? batchId, Guid? participantId, int page, CancellationToken cancellationToken);
 	Task<ParticipantAccount?> GetAccount(Guid accountId, CancellationToken cancellationToken);
 	Task<T?> Update<T>(string publicCode, Guid? companyId, Func<NumberRaffle, T> change, CancellationToken cancellationToken) where T : class;
 }

@@ -6,13 +6,15 @@ import { raffleFixture } from "../tests/raffleFixture";
 describe("RaffleControls", () => {
 	it("exige participantes suficientes antes de encerrar distribuição", () => {
 		render(<RaffleControls raffle={raffleFixture({ assignedCount: 1, participantCount: 1 })} pending={false} onAction={vi.fn()} />);
-		expect(screen.getByRole("button", { name: "Encerrar distribuição" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Iniciar evento" })).toBeDisabled();
 	});
 	it("solicita fechamento e início nos estados correspondentes", () => {
 		const action = vi.fn();
 		const { rerender } = render(<RaffleControls raffle={raffleFixture()} pending={false} onAction={action} />);
-		fireEvent.click(screen.getByRole("button", { name: "Encerrar distribuição" }));
-		expect(action).toHaveBeenCalledWith("close");
+		fireEvent.click(screen.getByRole("button", { name: "Iniciar evento" }));
+		expect(action).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Confirmar início do evento" }));
+		expect(action).toHaveBeenCalledWith("begin");
 		rerender(<RaffleControls raffle={raffleFixture({ status: "Closed" })} pending={false} onAction={action} />);
 		fireEvent.click(screen.getByRole("button", { name: "Iniciar sorteio" }));
 		expect(action).toHaveBeenCalledWith("start");

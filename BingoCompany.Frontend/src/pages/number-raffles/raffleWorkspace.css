@@ -1,0 +1,566 @@
+.raffle-workspace {
+	display: grid;
+	gap: 1.5rem;
+}
+.raffle-workspace [hidden] {
+	display: none !important;
+}
+.raffle-workspace .event-setup-header {
+	margin: 0;
+}
+.raffle-workspace .event-setup-title > div:first-child {
+	min-width: 0;
+}
+.raffle-workspace .event-setup-title h1 {
+	max-width: 24ch;
+	overflow-wrap: anywhere;
+}
+.raffle-header-actions {
+	margin-top: 1.5rem;
+	position: relative;
+	z-index: 1;
+}
+.raffle-section-nav {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.65rem;
+}
+.raffle-section-nav button {
+	display: grid;
+	gap: 0.3rem;
+	text-align: left;
+	padding: 1rem 1.25rem;
+	border-radius: 16px;
+}
+.raffle-section-nav button span {
+	color: var(--muted);
+	font-size: 0.78rem;
+	font-weight: 400;
+}
+.raffle-section-nav button[aria-pressed="true"] {
+	border-color: var(--primary);
+	background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+	box-shadow: inset 0 -3px var(--primary);
+}
+.raffle-section-nav button[aria-pressed="true"] strong {
+	color: var(--primary);
+}
+.raffle-operation-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 0.85fr);
+	gap: 1.5rem;
+	align-items: start;
+}
+.raffle-workspace .panel {
+	min-width: 0;
+	margin: 0;
+	padding: clamp(1.25rem, 3vw, 2rem);
+}
+.raffle-panel-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+.raffle-panel-heading h2 {
+	margin: 0;
+}
+.raffle-panel-heading .eyebrow {
+	margin: 0 0 0.5rem;
+}
+.raffle-draw-panel {
+	background: radial-gradient(ellipse at top, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%), var(--surface);
+}
+.raffle-draw-result {
+	text-align: center;
+	padding: 1rem 0 2rem;
+}
+.raffle-draw-result .raffle-number {
+	font-size: clamp(6rem, 12vw, 10rem);
+	font-weight: 800;
+	color: var(--primary);
+	line-height: 1;
+}
+.raffle-winner {
+	font-weight: 700;
+	font-size: 1.1rem;
+	margin: 1.25rem 0 0;
+	overflow-wrap: anywhere;
+}
+.raffle-current-prize {
+	display: flex;
+	gap: 1rem;
+	align-items: center;
+	padding: 1rem;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	background: var(--surface-alt);
+}
+.raffle-current-prize img {
+	width: 5rem;
+	height: 5rem;
+	object-fit: contain;
+	border-radius: 10px;
+	background: var(--surface);
+}
+.raffle-current-prize div {
+	display: grid;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.raffle-current-prize span {
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+.raffle-current-prize strong {
+	overflow-wrap: anywhere;
+	font-size: 1.1rem;
+}
+.raffle-prize-queue {
+	margin-top: 1.5rem;
+}
+.raffle-prize-queue summary {
+	cursor: pointer;
+	font-weight: 700;
+}
+.raffle-prize-queue ol {
+	margin-bottom: 0;
+	padding-left: 1.5rem;
+}
+.raffle-prize-queue li {
+	padding: 0.75rem 0.25rem;
+	border-bottom: 1px solid var(--line);
+}
+.raffle-prize-queue li small {
+	display: block;
+	color: var(--muted);
+	margin-top: 0.25rem;
+}
+.raffle-control-panel {
+	display: grid;
+	gap: 1.25rem;
+}
+.raffle-control-panel h2,
+.raffle-control-panel p {
+	margin: 0;
+}
+.raffle-control-panel .eyebrow {
+	margin-bottom: 0.5rem;
+}
+.raffle-control-panel .big {
+	width: 100%;
+	min-height: 4rem;
+	font-size: 1.05rem;
+}
+.raffle-operation-facts {
+	display: grid;
+	gap: 0.6rem;
+	padding: 1rem;
+	border-radius: 12px;
+	background: var(--surface-alt);
+	font-size: 0.85rem;
+}
+.raffle-operation-facts span::before {
+	content: "✓";
+	color: var(--accent);
+	font-weight: 800;
+	margin-right: 0.5rem;
+}
+.raffle-cancel-zone {
+	border-top: 1px solid var(--line);
+	padding-top: 1.25rem;
+	margin-top: 0.25rem;
+}
+.raffle-cancel-zone summary {
+	color: var(--muted);
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+.raffle-cancel-zone label {
+	margin: 1rem 0;
+}
+.raffle-configuration-panel form > p:first-child {
+	color: var(--muted);
+}
+.raffle-configuration-panel form > button {
+	margin: 0.75rem 0.75rem 0 0;
+}
+.raffle-sharing {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.7fr);
+	gap: 2rem;
+	align-items: center;
+}
+.raffle-sharing figure {
+	margin: 0;
+	padding: 1.5rem;
+	border-radius: 18px;
+	border: 1px solid var(--line);
+	background: var(--surface-alt);
+	text-align: center;
+	display: grid;
+	justify-items: center;
+	gap: 1rem;
+}
+.raffle-sharing figure img {
+	background: white;
+	border-radius: 10px;
+	padding: 0.5rem;
+	max-width: 100%;
+}
+.raffle-sharing figure a {
+	overflow-wrap: anywhere;
+	max-width: 100%;
+	font-size: 0.85rem;
+}
+.raffle-sharing-steps {
+	display: grid;
+	gap: 1rem;
+	padding-left: 1.25rem;
+	margin: 1.5rem 0;
+}
+.raffle-participants-grid {
+	display: grid;
+	grid-template-columns: minmax(16rem, 0.7fr) minmax(0, 1.3fr);
+	gap: 2rem;
+	align-items: start;
+}
+.raffle-participants-grid > form {
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	padding: 1.25rem;
+	background: var(--surface-alt);
+}
+.raffle-participants-grid fieldset {
+	min-width: 0;
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+.raffle-participants-grid legend {
+	font-weight: 800;
+	font-size: 1.1rem;
+}
+.raffle-participants-grid label {
+	display: grid;
+	gap: 0.5rem;
+	margin: 1rem 0;
+}
+.raffle-participants-grid form button {
+	width: 100%;
+}
+.raffle-participants-grid .actions {
+	margin-bottom: 1rem;
+}
+.raffle-workspace .pagination {
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+@media (max-width: 960px) {
+	.raffle-operation-grid,
+	.raffle-participants-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.raffle-workspace .event-setup-title {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.raffle-workspace .event-setup-summary {
+		min-width: 0;
+	}
+}
+@media (max-width: 600px) {
+	.raffle-section-nav {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.raffle-section-nav button {
+		padding: 0.85rem;
+	}
+	.raffle-sharing {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.raffle-workspace .event-setup-header-top {
+		gap: 0.75rem;
+		flex-wrap: wrap;
+	}
+	.raffle-header-actions > .button {
+		flex: 1;
+		text-align: center;
+	}
+	.raffle-workspace .event-setup-summary > div {
+		padding: 0.4rem;
+	}
+	.raffle-workspace .event-setup-summary strong {
+		font-size: 1.4rem;
+	}
+	.raffle-current-prize img {
+		width: 4rem;
+		height: 4rem;
+	}
+	.raffle-participants-grid {
+		gap: 1.25rem;
+	}
+}
+
+.raffle-workspace .event-setup-header {
+	padding: clamp(1.25rem, 2.5vw, 2rem);
+}
+.raffle-workspace .event-setup-header-top {
+	margin-bottom: 1.25rem;
+}
+.raffle-workspace .event-setup-title {
+	align-items: center;
+}
+.raffle-workspace .event-setup-title h1 {
+	margin: 0 0 0.6rem;
+	font-size: clamp(1.7rem, 2.8vw, 2.5rem);
+	line-height: 1.15;
+}
+.raffle-workspace .event-setup-title p:last-child {
+	margin-bottom: 0;
+}
+@media (max-width: 600px) {
+	.raffle-workspace .event-setup-title {
+		align-items: stretch;
+		gap: 1rem;
+	}
+	.raffle-header-actions {
+		margin-top: 1rem;
+	}
+}
+
+.raffle-draw-result .raffle-number.is-waiting {
+	animation: none;
+	color: var(--muted);
+}
+
+.raffle-issued-panel {
+	min-width: 0;
+}
+.raffle-issued-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.6rem;
+	margin: 0 0 1rem;
+}
+.raffle-issued-toolbar button,
+.raffle-issued-toolbar .button {
+	min-height: 2.75rem;
+	padding: 0.6rem 0.85rem;
+	font-size: 0.8rem;
+}
+.raffle-workspace .raffle-participants-grid label {
+	margin: 0.8rem 0;
+	gap: 0.4rem;
+}
+.raffle-workspace .raffle-participants-grid input,
+.raffle-workspace .raffle-participants-grid select {
+	margin: 0;
+}
+.raffle-workspace .raffle-participants-grid form > fieldset > p {
+	font-size: 0.85rem;
+	color: var(--muted);
+	margin: 0.65rem 0 1rem;
+}
+.raffle-workspace .raffle-participants-grid form button {
+	margin-top: 0.4rem;
+}
+
+.raffle-printed-generator {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 1rem;
+	align-items: center;
+	padding: 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface-alt);
+}
+.raffle-printed-generator p,
+.raffle-printed-generator h3 {
+	margin: 0 0 0.5rem;
+}
+.raffle-printed-generator label {
+	margin: 0 !important;
+}
+.raffle-printed-links,
+.raffle-inventory-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin: 1rem 0;
+}
+.raffle-inventory-nav button[aria-pressed="true"] {
+	border-color: var(--primary);
+	color: var(--primary);
+}
+.raffle-issued-table code {
+	font-size: 0.7rem;
+	overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+	.raffle-printed-generator {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.raffle-header-actions .button.primary,
+.raffle-launch-panel .button.primary {
+	background: var(--primary);
+	color: white;
+	border-color: var(--primary);
+}
+.raffle-launch-panel ol {
+	display: grid;
+	gap: 0.75rem;
+	padding-left: 1.3rem;
+	margin: 1.5rem 0;
+}
+.raffle-operator-status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1rem;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface);
+}
+.raffle-operator-status > span:not(.badge) {
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+.raffle-operator-status strong {
+	color: var(--text);
+}
+.raffle-start-confirmation {
+	display: grid;
+	gap: 0.85rem;
+	border: 1px solid var(--warm);
+	border-radius: 12px;
+	padding: 1rem;
+	background: color-mix(in srgb, var(--warm) 8%, var(--surface));
+}
+.raffle-operator-prizes {
+	margin: 0 0 1.25rem;
+	padding: 0;
+	list-style: none;
+}
+.raffle-operator-prizes li {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	padding: 1rem 0;
+	border-bottom: 1px solid var(--line);
+}
+.raffle-operator-prizes li > div {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.raffle-operator-prizes p {
+	color: var(--muted);
+	margin: 0.35rem 0 0;
+	font-size: 0.85rem;
+}
+.raffle-operator-position {
+	color: var(--primary);
+	font-weight: 800;
+}
+@media (max-width: 600px) {
+	.raffle-operator-status {
+		gap: 0.7rem;
+	}
+	.raffle-live-operator .pagehead {
+		align-items: stretch;
+	}
+}
+
+.raffle-live-operator .pagehead {
+	margin: 0;
+}
+.raffle-live-operator .pagehead h1 {
+	margin: 0.4rem 0;
+	font-size: clamp(1.8rem, 3vw, 2.6rem);
+}
+.raffle-live-operator .pagehead p:last-child {
+	margin-bottom: 0;
+}
+.raffle-operator-readiness {
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface);
+}
+.raffle-operator-readiness summary {
+	cursor: pointer;
+	font-weight: 700;
+}
+.raffle-operator-readiness ul {
+	display: grid;
+	gap: 0.6rem;
+	padding-left: 1.25rem;
+}
+@media (max-width: 960px) {
+	.raffle-live-operator .raffle-control-panel {
+		order: -1;
+	}
+}
+
+.raffle-cancel-zone label {
+	display: grid;
+	gap: 0.6rem;
+}
+.raffle-cancel-zone textarea {
+	width: 100%;
+	min-height: 7rem;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--line);
+	border-radius: 11px;
+	background: var(--bg);
+	color: var(--text);
+	font: inherit;
+	line-height: 1.5;
+	resize: vertical;
+}
+.raffle-cancel-zone textarea:focus-visible {
+	outline: 3px solid color-mix(in srgb, var(--primary) 42%, transparent);
+	outline-offset: 3px;
+}
+.raffle-cancel-zone > button {
+	width: 100%;
+}
+.raffle-batch-controls {
+	display: grid;
+	grid-template-columns: 9rem auto;
+	gap: 1rem;
+	align-items: end;
+}
+.raffle-batch-controls label {
+	display: grid;
+	gap: 0.5rem;
+}
+.raffle-batch-controls input,
+.raffle-batch-controls button {
+	height: 3.25rem;
+	margin: 0;
+}
+@media (max-width: 960px) {
+	.raffle-printed-generator {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.raffle-batch-controls {
+		grid-template-columns: minmax(6rem, 10rem) auto;
+		justify-content: start;
+	}
+}
+@media (max-width: 500px) {
+	.raffle-batch-controls {
+		grid-template-columns: minmax(0, 1fr);
+		justify-content: stretch;
+	}
+}

@@ -10,7 +10,7 @@ public sealed class RaffleCommitment
 	public int ChooseAvailable(NumberRaffle raffle) => ChooseAvailable(raffle, 1)[0];
 	public int[] ChooseAvailable(NumberRaffle raffle, int quantity)
 	{
-		var assigned = raffle.Tickets.Select(ticket => ticket.Number).ToHashSet();
+		var assigned = raffle.Tickets.Select(ticket => ticket.Number).Concat(raffle.PrintedNumbers.Select(item => item.Number)).ToHashSet();
 		var available = Enumerable.Range(raffle.Minimum, checked(raffle.Maximum - raffle.Minimum + 1)).Where(number => !assigned.Contains(number)).ToArray();
 		if (quantity < 1 || quantity > available.Length) throw new InvalidOperationException("Não há números disponíveis suficientes para este lote.");
 		for (var index = 0; index < quantity; index++)

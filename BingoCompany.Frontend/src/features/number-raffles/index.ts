@@ -11,3 +11,8 @@ export { RaffleConfigurationForm } from "./components/RaffleConfigurationForm";
 export { RaffleManualRegistration } from "./components/RaffleManualRegistration";
 export { RaffleIssuedNumbersTable } from "./components/RaffleIssuedNumbersTable";
 export type { RafflePrizeDefinition, RaffleConfiguration, PrintedNumberRequest, RaffleIssuedTicket } from "./model/types";
+export { RaffleDrawPanel } from "./components/RaffleDrawPanel";
+
+export type { PrintedRaffleNumber, RegisterPrintedNumber } from "./model/types";
+export { RafflePrintedRegistration } from "./components/RafflePrintedRegistration";
+export { RafflePrintedBatchForm } from "./components/RafflePrintedBatchForm";

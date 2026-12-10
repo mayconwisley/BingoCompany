@@ -3,6 +3,14 @@ import type { RaffleIssuedTicket } from "../model/types";
 
 type Props = { code: string; tickets: RaffleIssuedTicket[] };
 export function RaffleIssuedNumbersTable({ code, tickets }: Props) {
+	if (tickets.length === 0)
+		return (
+			<div className="raffle-issued-empty" role="status">
+				<span aria-hidden="true">Nº</span>
+				<h3>Nenhum número nesta página</h3>
+				<p>Os números recebidos pelo QR Code e as emissões presenciais aparecem aqui.</p>
+			</div>
+		);
 	return (
 		<div className="raffle-issued-overflow">
 			<table className="raffle-issued-table">
@@ -34,7 +42,6 @@ export function RaffleIssuedNumbersTable({ code, tickets }: Props) {
 					))}
 				</tbody>
 			</table>
-			{tickets.length === 0 && <p>Nenhum número nesta página.</p>}
 		</div>
 	);
 }

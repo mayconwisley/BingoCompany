@@ -52,6 +52,11 @@ public sealed partial class NumberRaffleService(INumberRaffleRepository reposito
 			var now = clock.GetUtcNow();
 			switch (action)
 			{
+				case "begin":
+					if (raffle.Status == NumberRaffleStatus.Drawing) break;
+					if (raffle.Status == NumberRaffleStatus.RegistrationOpen) commitment.Close(raffle, actorId, now);
+					raffle.Start(actorId, now);
+					break;
 				case "close":
 					commitment.Close(raffle, actorId, now);
 					break;

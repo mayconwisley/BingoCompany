@@ -241,3 +241,23 @@ O padrão é `numbersPerParticipant: 1` e `allowRepeatWinners: false`. A inscri�
 A emissão presencial é atômica e idempotente por `requestId`. Repetir a chave com os mesmos dados recupera os comprovantes; alterar os dados da emissão retorna 409. O retorno administrativo possui `ticketId`, `participantId`, `participantName`, `number`, `isPrinted` e `assignedAt`. Esses identificadores não são credenciais de acesso. Listagens públicas não retornam os comprovantes administrativos.
 
 O estado público inclui `numbersPerParticipant`, `allowRepeatWinners`, `participantCount`, `revision` e `prizeDetails`. Extrações incluem `prizeImageDataUrl`; o nome do vencedor continua oculto até a revelação. No fechamento, o comprovante versão 2 compromete as regras, a ordem e os hashes das fotos e a associação entre números e identificadores anônimos de participação. A sequência é percorrida sem repetir números; quando não há repetição de vencedores, os outros números de quem já venceu são ignorados. Comprovantes históricos versão 1 permanecem válidos.
+
+
+### Geração e registro de números impressos
+
+| Método | Rota administrativa | Corpo / filtros |
+| --- | --- | --- |
+| POST | `/api/company/number-raffles/{code}/printed-numbers/generate` | `requestId` (GUID idempotente), `quantity` de 1 a 1000. |
+| GET | `/api/company/number-raffles/{code}/printed-numbers` | `page` (100 itens), `batchId` e `participantId` opcionais. |
+| POST | `/api/company/number-raffles/{code}/printed-numbers/register` | `reference` (QR completo ou código), `participantName`, `participantId` opcional para participação presencial existente. |
+
+O QR Code usa `RAFFLE:{raffleId sem hífens}:{code}:{number}`. O registro valida no backend todos os elementos e a empresa proprietária; ler o QR Code não autoriza acesso. A geração reserva números sem criar participações elegíveis. O registro associa e ativa exatamente o número impresso, respeitando a quantidade por participante. Repetir a mesma associação recupera o registro, sem duplicar a participação; tentativas de reatribuição são rejeitadas. O fechamento considera somente os números registrados, mantendo os demais impressos inelegíveis. Geração e registro compartilham o bloqueio transacional do sorteio e são auditados antes da notificação em tempo real.
+
+O inventário administrativo retorna `id`, `code`, `number`, `qrCodeValue`, `generatedAt`, `registeredAt`, `participantId` e `participantName`. Campos de registro são nulos enquanto o comprovante não estiver ativo. A listagem de participações ativas inclui `printedCode` para reimpressão do QR dos números presenciais. Emissões presenciais da versão anterior são preservadas e recebem códigos na migration. O endpoint anterior de emissão direta continua disponível por compatibilidade; o fluxo da interface usa geração e registro separados.
+
+
+### Início do evento e área do operador
+
+A rota administrativa `/admin/sorteios/{code}/operador` reúne início, extrações, revelações, cancelamento e resultados. A preparação permanece em `/admin/sorteios/{code}`, e o telão é público e não contém controles administrativos.
+
+`POST /api/company/number-raffles/{code}/begin` aceita o mesmo contrato dos comandos do sorteio. Quando a distribuição está aberta, congela a elegibilidade, gera os compromissos e inicia dentro do mesmo bloqueio/transação. Se já estiver fechada, reutiliza a sequência comprometida e inicia. Repetições enquanto estiver em andamento recuperam o estado sem gerar novos hashes ou duplicar os registros de início. Sem participantes/números elegíveis suficientes, retorna conflito e mantém a distribuição aberta. A interface exige confirmação antes do comando porque ele bloqueia novas inscrições e registros presenciais.

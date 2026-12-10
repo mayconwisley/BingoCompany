@@ -23,9 +23,10 @@ public sealed partial class NumberRaffle
 		if (existingParticipantId.HasValue && (existing is null || existing.AccountId.HasValue)) throw new InvalidOperationException("Participante presencial não encontrado neste sorteio.");
 		var participantId = existing?.ParticipantId ?? Guid.CreateVersion7();
 		if (numbers.Count < 1 || _tickets.Count(ticket => ticket.ParticipantId == participantId) + numbers.Count > NumbersPerParticipant) throw new InvalidOperationException("A emissão ultrapassa a quantidade de números por participante.");
-		if (numbers.Distinct().Count() != numbers.Count || numbers.Any(number => number < Minimum || number > Maximum || _tickets.Any(ticket => ticket.Number == number))) throw new InvalidOperationException("Há números indisponíveis neste lote.");
+		if (numbers.Distinct().Count() != numbers.Count || numbers.Any(number => number < Minimum || number > Maximum || _tickets.Any(ticket => ticket.Number == number) || _printedNumbers.Any(item => item.Number == number))) throw new InvalidOperationException("Há números indisponíveis neste lote.");
 		var batch = numbers.Select(number => new RaffleTicket(Id, accountId, existing?.ParticipantName ?? name.Trim(), number, now, participantId, requestId)).ToArray();
 		_tickets.AddRange(batch);
+		if (!accountId.HasValue) _printedNumbers.AddRange(batch.Select(ticket => new RafflePrintedNumber(Id, requestId, ticket.Number, now, ticket)));
 		Record(actorId, "NumberAssigned", $"Lote com {batch.Length} número(s) emitido. Canal: {(accountId.HasValue ? "digital" : "presencial")}.", now);
 		return batch;
 	}

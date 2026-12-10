@@ -44,10 +44,18 @@ export function RaffleSettingsFields({
 						onChange={(e) => onQuantity(Number(e.target.value))}
 					/>
 				</label>
-				<label className="raffle-repeat-rule">
-					<input type="checkbox" checked={repeat} onChange={(e) => onRepeat(e.target.checked)} />
-					Permitir que o participante ganhe mais de um prêmio
-				</label>
+				<div className="raffle-repeat-field">
+					<span className="raffle-field-label">Regra de premiação</span>
+					<label className="raffle-repeat-rule">
+						<input
+							type="checkbox"
+							aria-label="Permitir que o participante ganhe mais de um prêmio"
+							checked={repeat}
+							onChange={(e) => onRepeat(e.target.checked)}
+						/>
+						Permitir mais de um prêmio por participante
+					</label>
+				</div>
 			</div>
 			<p>
 				O QR Code entrega automaticamente o lote definido. Sem repetição, todos os números de quem já ganhou deixam de concorrer aos

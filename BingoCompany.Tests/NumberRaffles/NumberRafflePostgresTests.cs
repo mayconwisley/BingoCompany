@@ -159,6 +159,50 @@ public sealed class NumberRafflePostgresTests(NumberRafflePostgresFixture databa
 		}
 	}
 
+	[PostgresFact]
+	public async Task Printed_generation_registration_and_inventory_are_persisted_under_the_same_lock()
+	{
+		var setup = await CreateRaffle(1, 10, 1);
+		var requestId = Guid.NewGuid();
+		await using var db = database.CreateContext();
+		var service = Service(db);
+		var generated = await service.GeneratePrinted(setup.Code, setup.CompanyId, setup.ActorId, new(requestId, 3), default);
+		Assert.Equal(3, generated!.Count);
+		Assert.Equal(0, (await service.Get(setup.Code, default))!.AssignedCount);
+		var retry = await service.GeneratePrinted(setup.Code, setup.CompanyId, setup.ActorId, new(requestId, 3), default);
+		Assert.Equal(generated.Select(item => item.Id), retry!.Select(item => item.Id));
+		var inventory = await service.PrintedNumbers(setup.Code, setup.CompanyId, requestId, null, 1, default);
+		Assert.Equal(3, inventory.Count);
+		Assert.All(inventory, item => Assert.Null(item.RegisteredAt));
+		Assert.Empty(await service.PrintedNumbers(setup.Code, Guid.NewGuid(), null, null, 1, default));
+		Assert.Null(await service.GeneratePrinted(setup.Code, Guid.NewGuid(), setup.ActorId, new(Guid.NewGuid(), 1), default));
+		var paper = inventory.First();
+		var active = await service.RegisterPrinted(setup.Code, setup.CompanyId, setup.ActorId, new(paper.QrCodeValue, "Presencial"), default);
+		Assert.Equal(paper.Number, active!.Number);
+		var reloaded = await service.PrintedNumbers(setup.Code, setup.CompanyId, null, active.ParticipantId, 1, default);
+		Assert.Equal("Presencial", Assert.Single(reloaded).ParticipantName);
+		Assert.NotNull(Assert.Single(reloaded).RegisteredAt);
+		Assert.Equal(paper.Code, Assert.Single(await service.IssuedTickets(setup.Code, setup.CompanyId, null, 1, default)).PrintedCode);
+		await service.Execute(setup.Code, setup.CompanyId, setup.ActorId, "close", default, 0, default, null, default);
+		var snapshot = (await service.Get(setup.Code, default))!.SnapshotPayload;
+		Assert.Contains($"\"eligibleNumbers\":[{paper.Number}]", snapshot!);
+		await Assert.ThrowsAsync<InvalidOperationException>(() => service.RegisterPrinted(setup.Code, setup.CompanyId, setup.ActorId, new(inventory.Last().Code, "Tarde"), default));
+	}
+
+	[PostgresFact]
+	public async Task Concurrent_begin_freezes_and_starts_atomically_once()
+	{
+		var setup = await CreateRaffle(1, 10, 1);
+		await Assert.ThrowsAsync<InvalidOperationException>(() => Execute(setup, "begin"));
+		await Join(setup.Code, setup.AccountIds[0]);
+		var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Execute(setup, "begin")));
+		Assert.All(results, item => Assert.Equal(NumberRaffleStatus.Drawing, item!.Status));
+		Assert.Single(results.Select(item => item!.SequenceHash).Distinct());
+		await using var db = database.CreateContext();
+		Assert.Equal(1, await db.Set<RaffleAuditEntry>().CountAsync(item => item.RaffleId == setup.Id && item.Action == "RegistrationClosed"));
+		Assert.Equal(1, await db.Set<RaffleAuditEntry>().CountAsync(item => item.RaffleId == setup.Id && item.Action == "Started"));
+	}
+
 	private async Task<TestRaffle> CreateRaffle(int minimum, int maximum, int participants, string[]? prizes = null)
 	{
 		await using var db = database.CreateContext();

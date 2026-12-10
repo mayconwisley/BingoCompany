@@ -27,6 +27,7 @@ export type RaffleConfiguration = {
 export type PrintedNumberRequest = { requestId: string; participantName: string; quantity: number; participantId?: string };
 export type RaffleIssuedTicket = {
 	ticketId: string;
+	printedCode?: string | null;
 	participantId: string;
 	participantName: string;
 	number: number;
@@ -67,7 +68,7 @@ export type MyRaffleNumber = {
 	status: RaffleStatus;
 };
 export type RaffleAuditEntry = { id: string; action: string; details: string; occurredAt: string };
-export type RaffleAction = "close" | "start" | "draw" | "reveal" | "cancel";
+export type RaffleAction = "begin" | "close" | "start" | "draw" | "reveal" | "cancel";
 export const raffleStatusLabel: Record<RaffleStatus, string> = {
 	RegistrationOpen: "Distribuição aberta",
 	Closed: "Inscrições encerradas",
@@ -75,3 +76,15 @@ export const raffleStatusLabel: Record<RaffleStatus, string> = {
 	Finished: "Finalizado",
 	Cancelled: "Cancelado"
 };
+
+export type PrintedRaffleNumber = {
+	id: string;
+	code: string;
+	number: number;
+	qrCodeValue: string;
+	generatedAt: string;
+	registeredAt: string | null;
+	participantId: string | null;
+	participantName: string | null;
+};
+export type RegisterPrintedNumber = { reference: string; participantName: string; participantId?: string };

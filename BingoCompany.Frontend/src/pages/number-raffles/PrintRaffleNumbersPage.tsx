@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import { useCallback, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { raffleApi, useRaffle } from "../../features/number-raffles";
@@ -11,10 +12,41 @@ export function PrintRaffleNumbersPage() {
 	const [query] = useSearchParams();
 	const participantId = query.get("participantId") ?? undefined;
 	const [page, setPage] = useState(1);
+	const generated = query.get("mode") === "printed";
+	const batchId = query.get("batchId") ?? undefined;
 	const raffle = useRaffle(publicCode);
+	const raffleId = raffle.data?.id;
 	const tickets = useAsyncResource(
-		useCallback(() => raffleApi.issued(publicCode, page, participantId), [publicCode, page, participantId])
+		useCallback(async () => {
+			if (!raffleId) return [];
+			const items = generated
+				? (await raffleApi.printed(publicCode, page, batchId, participantId)).map((item) => ({
+						ticketId: item.id,
+						participantName: item.participantName ?? "Participante: ____________________",
+						number: item.number,
+						isPrinted: true,
+						code: item.code,
+						active: !!item.registeredAt,
+						qrCodeValue: item.qrCodeValue
+					}))
+				: (await raffleApi.issued(publicCode, page, participantId)).map((item) => ({
+						ticketId: item.ticketId,
+						participantName: item.participantName,
+						number: item.number,
+						isPrinted: item.isPrinted,
+						code: item.printedCode ?? item.ticketId,
+						active: true,
+						qrCodeValue: item.printedCode ? `RAFFLE:${raffleId.replaceAll("-", "")}:${item.printedCode}:${item.number}` : null
+					}));
+			return await Promise.all(
+				items.map(async (item) => ({
+					...item,
+					qrCodeImage: item.qrCodeValue ? await QRCode.toDataURL(item.qrCodeValue, { width: 160, margin: 2 }) : null
+				}))
+			);
+		}, [publicCode, page, participantId, generated, batchId, raffleId])
 	);
+
 	const currentRaffle = raffle.data;
 	return (
 		<AppShell>
@@ -44,11 +76,15 @@ export function PrintRaffleNumbersPage() {
 								</header>
 								<p>{ticket.participantName}</p>
 								<strong className="raffle-print-number">{ticket.number}</strong>
-								<p>{ticket.isPrinted ? "Emissão presencial" : "Emissão digital"}</p>
+								<p>{ticket.active ? "Número ativo" : "Aguardando registro e ativação"}</p>
+								{ticket.qrCodeImage && (
+									<img className="raffle-print-qr" src={ticket.qrCodeImage} alt={`QR Code do número ${ticket.number}`} />
+								)}
+								{ticket.isPrinted && <p>Leia este QR Code na administração para registrar o participante.</p>}
 								<small>
 									Código do evento: {publicCode}
 									<br />
-									Comprovante: {ticket.ticketId}
+									Código do comprovante: {ticket.code}
 								</small>
 								<p>Guarde este número até o sorteio. A validação e o resultado são registrados pela organização.</p>
 							</article>

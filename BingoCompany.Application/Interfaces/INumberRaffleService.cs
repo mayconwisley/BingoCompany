@@ -15,5 +15,8 @@ public interface INumberRaffleService
 	Task<RaffleView?> Configure(string code, Guid companyId, Guid actorId, ConfigureNumberRaffle request, CancellationToken cancellationToken);
 	Task<IReadOnlyCollection<RaffleIssuedTicket>?> IssuePrinted(string code, Guid companyId, Guid actorId, IssuePrintedRaffleNumbers request, CancellationToken cancellationToken);
 	Task<IReadOnlyCollection<RaffleIssuedTicket>> IssuedTickets(string code, Guid companyId, Guid? participantId, int page, CancellationToken cancellationToken);
+	Task<IReadOnlyCollection<RafflePrintedNumberView>?> GeneratePrinted(string code, Guid companyId, Guid actorId, GeneratePrintedRaffleNumbers request, CancellationToken cancellationToken);
+	Task<RaffleIssuedTicket?> RegisterPrinted(string code, Guid companyId, Guid actorId, RegisterPrintedRaffleNumber request, CancellationToken cancellationToken);
+	Task<IReadOnlyCollection<RafflePrintedNumberView>> PrintedNumbers(string code, Guid companyId, Guid? batchId, Guid? participantId, int page, CancellationToken cancellationToken);
 	Task<RaffleView?> Execute(string code, Guid companyId, Guid actorId, string action, Guid requestId, int expectedPosition, Guid extractionId, string? reason, CancellationToken cancellationToken);
 }

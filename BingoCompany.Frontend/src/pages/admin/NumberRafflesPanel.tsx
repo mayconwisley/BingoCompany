@@ -94,6 +94,9 @@ export function NumberRafflesPanel() {
 													Abrir telão
 												</Link>
 											)}
+											<Link className="button" to={`/admin/sorteios/${raffle.publicCode}/operador`}>
+												Área do operador
+											</Link>
 											<Link className="button" to={`/sorteios/${raffle.publicCode}/auditoria`}>
 												Auditoria
 											</Link>

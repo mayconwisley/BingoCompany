@@ -1,0 +1,226 @@
+.raffle-display {
+	max-width: none;
+	width: 100%;
+	margin: 0;
+	background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 65%);
+}
+.raffle-display-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-right: 3rem;
+	margin-bottom: 1vh;
+}
+.raffle-display-header .eyebrow {
+	margin: 0;
+	font-size: clamp(0.8rem, 1.6vw, 1.2rem);
+	overflow-wrap: anywhere;
+}
+.raffle-display-opening {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: clamp(1.5rem, 5vw, 5rem);
+	max-width: 1400px;
+}
+.raffle-display .display-prize h1 {
+	margin: 0.6rem 0;
+	font-size: clamp(2.5rem, 5.5vw, 6rem);
+	line-height: 1.05;
+	overflow-wrap: anywhere;
+}
+.raffle-display .display-prize-label {
+	color: var(--warm);
+	font-size: clamp(0.9rem, 1.8vw, 1.4rem);
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+}
+.raffle-display .display-prize-image--active {
+	width: min(30vw, 400px);
+	max-height: 38vh;
+}
+.raffle-display-registration {
+	text-align: center;
+}
+.raffle-display-registration h2 {
+	font-size: clamp(1.4rem, 2.5vw, 2.5rem);
+	margin: 0.75rem 0;
+}
+.raffle-display-registration figure {
+	margin: 1rem 0;
+	display: grid;
+	justify-items: center;
+	gap: 0.6rem;
+}
+.raffle-display-registration figure img {
+	width: min(28vh, 260px);
+	height: auto;
+	background: white;
+	border-radius: 16px;
+	padding: 0.5rem;
+}
+.raffle-display-registration figure a {
+	display: block;
+	max-width: 36ch;
+	overflow-wrap: anywhere;
+	font-size: 0.7rem;
+	color: var(--muted);
+}
+.raffle-display-registration figcaption {
+	font-weight: 700;
+}
+.raffle-display .raffle-display-hint {
+	color: var(--muted);
+	font-size: clamp(0.95rem, 1.6vw, 1.35rem);
+	text-align: center;
+	margin-top: 1rem;
+}
+.raffle-display .winnerpresentation {
+	min-height: 0;
+}
+.raffle-display .winnerpresentation h1 {
+	overflow-wrap: anywhere;
+	font-size: clamp(2.5rem, 6vw, 6.5rem);
+}
+.raffle-display-announcement {
+	color: var(--accent);
+	font-weight: 800;
+	letter-spacing: 0.12em;
+}
+.raffle-display-winning-details {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: clamp(1rem, 4vw, 4rem);
+	text-align: center;
+}
+.raffle-display-winning-details > div {
+	display: grid;
+	gap: 1rem;
+}
+.raffle-display-winning-details p {
+	margin: 0;
+}
+.raffle-display .raffle-display-number {
+	display: block;
+	font-size: clamp(5rem, 12vw, 10rem);
+	animation: raffle-display-reveal 1.2s ease-out both;
+}
+.raffle-display-bottom {
+	flex: 0 1 auto;
+	min-height: 0;
+	max-height: 20vh;
+	overflow: auto;
+	padding: 0.35rem 0;
+}
+.raffle-display-stages {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+}
+.raffle-display-history {
+	display: flex;
+	justify-content: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	list-style: none;
+	padding: 0;
+	margin: 0.6rem 0;
+}
+.raffle-display-history li {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	padding: 0.5rem 0.75rem;
+	background: var(--surface);
+}
+.raffle-display-history strong {
+	color: var(--warm);
+	font-size: 1.4rem;
+}
+.raffle-display-history span {
+	color: var(--muted);
+	font-size: 0.8rem;
+	max-width: 20ch;
+	overflow-wrap: anywhere;
+}
+.raffle-display-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	padding-top: 0.7rem;
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+}
+.raffle-display-footer a {
+	color: var(--muted);
+}
+@keyframes raffle-display-reveal {
+	from {
+		opacity: 0;
+		transform: scale(0.65);
+		filter: blur(10px);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+		filter: blur(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.raffle-display .raffle-display-number {
+		animation: none;
+	}
+}
+@media (max-width: 700px) {
+	.raffle-display-header {
+		align-items: start;
+		flex-direction: column;
+	}
+	.raffle-display-opening {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		padding: 1rem 0;
+	}
+	.raffle-display-bottom {
+		max-height: none;
+		overflow: visible;
+	}
+	.raffle-display-winning-details {
+		flex-direction: column;
+	}
+	.raffle-display .winnerpresentation {
+		padding: 2rem 0;
+	}
+	.raffle-display .winnerpresentation .display-prize-image {
+		width: min(60vw, 260px);
+	}
+	.raffle-display-registration figure img {
+		width: min(50vw, 220px);
+	}
+}
+
+.raffle-display > .display-theme-toggle {
+	position: fixed;
+	top: 1rem;
+	right: 1rem;
+}
+
+.raffle-display-ready {
+	display: grid;
+	place-items: center;
+	align-content: center;
+	gap: 1rem;
+	text-align: center;
+}
+.raffle-display-ready strong {
+	font-family: Fraunces, serif;
+	line-height: 1;
+	color: var(--warm);
+	text-shadow: 0 0 42px color-mix(in srgb, var(--warm) 34%, transparent);
+}

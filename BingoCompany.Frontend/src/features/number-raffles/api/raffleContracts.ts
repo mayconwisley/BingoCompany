@@ -1,4 +1,12 @@
-import type { RaffleIssuedTicket, MyRaffleNumber, RaffleAuditEntry, RaffleStatus, RaffleSummary, RaffleView } from "../model/types";
+import type {
+	PrintedRaffleNumber,
+	RaffleIssuedTicket,
+	MyRaffleNumber,
+	RaffleAuditEntry,
+	RaffleStatus,
+	RaffleSummary,
+	RaffleView
+} from "../model/types";
 
 function invalid(): never {
 	throw new Error("Resposta inválida do serviço de sorteios.");
@@ -97,10 +105,25 @@ export function issuedTicket(value: unknown): RaffleIssuedTicket {
 	const v = object(value);
 	return {
 		ticketId: string(v.ticketId),
+		printedCode: v.printedCode == null ? null : string(v.printedCode),
 		participantId: string(v.participantId),
 		participantName: string(v.participantName),
 		number: integer(v.number),
 		isPrinted: boolean(v.isPrinted),
 		assignedAt: string(v.assignedAt)
+	};
+}
+
+export function printedNumber(value: unknown): PrintedRaffleNumber {
+	const v = object(value);
+	return {
+		id: string(v.id),
+		code: string(v.code),
+		number: integer(v.number),
+		qrCodeValue: string(v.qrCodeValue),
+		generatedAt: string(v.generatedAt),
+		registeredAt: nullableString(v.registeredAt),
+		participantId: nullableString(v.participantId),
+		participantName: nullableString(v.participantName)
 	};
 }

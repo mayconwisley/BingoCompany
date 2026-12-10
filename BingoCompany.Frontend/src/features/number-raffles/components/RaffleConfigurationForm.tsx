@@ -36,24 +36,32 @@ export function RaffleConfigurationForm({ raffle, pending, onSave }: Props) {
 		if (saved) setRevision(revision + 1);
 	};
 	return (
-		<section className="panel">
-			<details>
-				<summary>Configurar prêmios e distribuição</summary>
-				<form onSubmit={submit}>
-					<p>Altere as fotos, a ordem de sorteio e a distribuição antes de encerrar as inscrições.</p>
-					<RaffleSettingsFields
-						name={name}
-						onName={setName}
-						quantity={quantity}
-						onQuantity={setQuantity}
-						repeat={repeat}
-						onRepeat={setRepeat}
-						prizes={prizes}
-						onPrizes={setPrizes}
-						onPhotoLoading={setPhotoLoading}
-						disabled={pending || raffle.status !== "RegistrationOpen"}
-					/>
-					{error && <p role="alert">{error}</p>}
+		<section className="panel raffle-configuration-panel">
+			<header className="raffle-panel-heading">
+				<div>
+					<p className="eyebrow">Preparação do evento</p>
+					<h2>Configurar prêmios e distribuição</h2>
+				</div>
+				<span className="setup-step" aria-hidden="true">
+					01
+				</span>
+			</header>
+			<form onSubmit={submit}>
+				<p>Altere as fotos, a ordem de sorteio e a distribuição antes de encerrar as inscrições.</p>
+				<RaffleSettingsFields
+					name={name}
+					onName={setName}
+					quantity={quantity}
+					onQuantity={setQuantity}
+					repeat={repeat}
+					onRepeat={setRepeat}
+					prizes={prizes}
+					onPrizes={setPrizes}
+					onPhotoLoading={setPhotoLoading}
+					disabled={pending || raffle.status !== "RegistrationOpen"}
+				/>
+				{error && <p role="alert">{error}</p>}
+				<div className="raffle-configuration-actions">
 					<button
 						type="button"
 						disabled={pending}
@@ -77,9 +85,9 @@ export function RaffleConfigurationForm({ raffle, pending, onSave }: Props) {
 					<button type="submit" className="primary" disabled={pending || photoLoading || raffle.status !== "RegistrationOpen"}>
 						Salvar configuração
 					</button>
-					{raffle.status !== "RegistrationOpen" && <p>A configuração foi congelada ao encerrar a distribuição.</p>}
-				</form>
-			</details>
+				</div>
+				{raffle.status !== "RegistrationOpen" && <p>A configuração foi congelada ao encerrar a distribuição.</p>}
+			</form>
 		</section>
 	);
 }

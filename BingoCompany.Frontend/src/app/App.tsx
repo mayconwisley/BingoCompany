@@ -29,6 +29,9 @@ const RegistrationSharePage = lazy(() =>
 );
 
 const NumberRafflesPage = lazy(() => import("../pages/number-raffles/NumberRafflesPage").then((m) => ({ default: m.NumberRafflesPage })));
+const NumberRaffleLiveOperatorPage = lazy(() =>
+	import("../pages/number-raffles/NumberRaffleLiveOperatorPage").then((m) => ({ default: m.NumberRaffleLiveOperatorPage }))
+);
 const NumberRaffleOperatorPage = lazy(() =>
 	import("../pages/number-raffles/NumberRaffleOperatorPage").then((m) => ({ default: m.NumberRaffleOperatorPage }))
 );
@@ -128,6 +131,15 @@ export function App() {
 						</ProtectedRoute>
 					}
 				/>
+				<Route
+					path="/admin/sorteios/:publicCode/operador"
+					element={
+						<ProtectedRoute>
+							<NumberRaffleLiveOperatorPage />
+						</ProtectedRoute>
+					}
+				/>
+
 				<Route path="/sorteios/:publicCode" element={<NumberRafflePage />} />
 				<Route path="/sorteios/:publicCode/telao" element={<NumberRaffleDisplayPage />} />
 				<Route path="/sorteios/:publicCode/auditoria" element={<NumberRaffleAuditPage />} />

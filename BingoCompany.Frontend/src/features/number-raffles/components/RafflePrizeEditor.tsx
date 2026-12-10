@@ -57,25 +57,30 @@ export function RafflePrizeEditor({ prizes, onChange, disabled = false, onBusyCh
 			<legend>Prêmios e ordem de sorteio</legend>
 			<p>Os prêmios serão sorteados nesta ordem. Cada foto pode ter até 2 MB; o total é limitado a 8 MB.</p>
 			{prizes.map((prize, index) => (
-				<section className="prize" key={prize.key} aria-label={`Configuração do prêmio ${index + 1}`}>
-					<header className="prize-header">
-						<strong>Ordem {index + 1}</strong>
-						<div className="actions">
+				<section className="raffle-prize-card" key={prize.key} aria-label={`Configuração do prêmio ${index + 1}`}>
+					<header className="raffle-prize-card-header">
+						<div className="raffle-prize-card-title">
+							<span>{String(index + 1).padStart(2, "0")}</span>
+							<strong>Prêmio {index + 1}</strong>
+						</div>
+						<div className="raffle-prize-card-tools">
 							<button
 								type="button"
 								aria-label={`Mover prêmio ${index + 1} para cima`}
 								disabled={disabled || index === 0}
 								onClick={() => move(index, -1)}
+								title="Subir prêmio"
 							>
-								Subir
+								↑
 							</button>
 							<button
 								type="button"
 								aria-label={`Mover prêmio ${index + 1} para baixo`}
 								disabled={disabled || index === prizes.length - 1}
 								onClick={() => move(index, 1)}
+								title="Descer prêmio"
 							>
-								Descer
+								↓
 							</button>
 							<button
 								type="button"
@@ -87,37 +92,53 @@ export function RafflePrizeEditor({ prizes, onChange, disabled = false, onBusyCh
 							</button>
 						</div>
 					</header>
-					<label>
-						Nome do prêmio
-						<input
-							aria-label={`Prêmio ${index + 1}`}
-							required
-							maxLength={150}
-							value={prize.name}
-							onChange={(e) => update(prize.key, { name: e.target.value })}
-						/>
-					</label>
-					<label>
-						Foto do prêmio
-						<input
-							type="file"
-							aria-label={`Foto do prêmio ${index + 1}`}
-							accept="image/png,image/jpeg,image/webp"
-							onChange={(e) => readPhoto(prize.key, e.target.files?.[0])}
-						/>
-					</label>
-					{prize.imageDataUrl && (
-						<div className="raffle-photo-preview">
-							<img src={prize.imageDataUrl} alt={`Foto de ${prize.name || `prêmio ${index + 1}`}`} />
-							<button
-								type="button"
-								onClick={() => update(prize.key, { imageDataUrl: null })}
-								aria-label={`Remover foto do prêmio ${index + 1}`}
-							>
-								Remover foto
-							</button>
+					<div className="raffle-prize-card-body">
+						<div className="raffle-prize-card-photo">
+							{prize.imageDataUrl ? (
+								<img src={prize.imageDataUrl} alt={`Foto de ${prize.name || `prêmio ${index + 1}`}`} />
+							) : (
+								<div className="raffle-prize-photo-empty" aria-hidden="true">
+									<span>▧</span>
+									<small>Sem foto</small>
+								</div>
+							)}
 						</div>
-					)}
+						<div className="raffle-prize-card-fields">
+							<label className="raffle-prize-name">
+								Nome do prêmio
+								<input
+									aria-label={`Prêmio ${index + 1}`}
+									required
+									maxLength={150}
+									value={prize.name}
+									placeholder="Ex.: Smart TV 55 polegadas"
+									onChange={(e) => update(prize.key, { name: e.target.value })}
+								/>
+							</label>
+							<div className="raffle-prize-photo-actions">
+								<label className="raffle-prize-upload">
+									<span>{prize.imageDataUrl ? "Trocar foto" : "Adicionar foto"}</span>
+									<input
+										type="file"
+										aria-label={`Foto do prêmio ${index + 1}`}
+										accept="image/png,image/jpeg,image/webp"
+										onChange={(e) => readPhoto(prize.key, e.target.files?.[0])}
+									/>
+								</label>
+								{prize.imageDataUrl && (
+									<button
+										type="button"
+										className="raffle-photo-remove"
+										onClick={() => update(prize.key, { imageDataUrl: null })}
+										aria-label={`Remover foto do prêmio ${index + 1}`}
+									>
+										Remover foto
+									</button>
+								)}
+								<small>JPG, PNG ou WebP · até 2 MB</small>
+							</div>
+						</div>
+					</div>
 				</section>
 			))}
 			{error && <p role="alert">{error}</p>}

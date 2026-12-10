@@ -28,6 +28,7 @@ describe("NumberRafflesPanel", () => {
 		expect(within(card).getByText("CODE")).toBeInTheDocument();
 		expect(within(card).getByText("100 a 200")).toBeInTheDocument();
 		expect(within(card).getByRole("link", { name: "Gerenciar sorteio" })).toHaveAttribute("href", "/admin/sorteios/CODE");
+		expect(within(card).getByRole("link", { name: "Área do operador" })).toHaveAttribute("href", "/admin/sorteios/CODE/operador");
 		expect(within(card).getByRole("link", { name: "Abrir telão" })).toHaveAttribute("target", "_blank");
 		expect(within(card).getByRole("link", { name: "Auditoria" })).toHaveAttribute("href", "/sorteios/CODE/auditoria");
 	});
