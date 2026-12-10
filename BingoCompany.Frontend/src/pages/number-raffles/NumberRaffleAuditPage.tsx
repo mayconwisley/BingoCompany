@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { raffleApi, RaffleBoard, useRaffle, verifyRaffle } from "../../features/number-raffles";
 import { useAsyncResource } from "../../shared/hooks/useAsyncResource";
 import { AppShell } from "../../shared/ui/AppShell";
+import { RaffleAuditHistory } from "./RaffleAuditHistory";
 import { PageState } from "../../shared/ui/PageState";
 
 export function NumberRaffleAuditPage() {
@@ -94,33 +95,16 @@ export function NumberRaffleAuditPage() {
 						</section>
 					</>
 				)}
-				<section className="panel">
-					<h2>Histórico de ações</h2>
-					<PageState loading={entries.loading} error={entries.error} onRetry={entries.reload} />
-					<button
-						onClick={() => {
-							void entries.reload();
-						}}
-					>
-						Atualizar histórico
-					</button>
-					<ol>
-						{entries.data?.map((e) => (
-							<li key={e.id}>
-								<time dateTime={e.occurredAt}>{new Date(e.occurredAt).toLocaleString("pt-BR")}</time> — {e.details}
-							</li>
-						))}
-					</ol>
-					<nav className="pagination" aria-label="Paginação da auditoria">
-						<button disabled={page === 1} onClick={() => setPage(page - 1)}>
-							Página anterior
-						</button>
-						<span>Página {page}</span>
-						<button disabled={entries.data?.length !== 50} onClick={() => setPage(page + 1)}>
-							Próxima página
-						</button>
-					</nav>
-				</section>
+				<RaffleAuditHistory
+					entries={entries.data ?? []}
+					loading={entries.loading}
+					error={entries.error}
+					page={page}
+					onRefresh={() => {
+						void entries.reload();
+					}}
+					onPageChange={setPage}
+				/>
 			</main>
 		</AppShell>
 	);

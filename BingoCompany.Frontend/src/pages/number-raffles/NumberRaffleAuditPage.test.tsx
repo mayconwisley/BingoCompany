@@ -28,7 +28,7 @@ describe("NumberRaffleAuditPage", () => {
 				<NumberRaffleAuditPage />
 			</MemoryRouter>
 		);
-		expect(await screen.findByText(/Sorteio criado/)).toBeInTheDocument();
+		expect(await screen.findByText("Sorteio criado", { selector: "p" })).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Verificar comprovante" }));
 		expect(await screen.findByText(/Comprovante válido/)).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Baixar comprovante" })).toHaveAttribute("download");

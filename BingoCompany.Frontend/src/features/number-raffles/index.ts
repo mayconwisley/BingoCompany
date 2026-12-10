@@ -16,3 +16,5 @@ export { RaffleDrawPanel } from "./components/RaffleDrawPanel";
 export type { PrintedRaffleNumber, RegisterPrintedNumber } from "./model/types";
 export { RafflePrintedRegistration } from "./components/RafflePrintedRegistration";
 export { RafflePrintedBatchForm } from "./components/RafflePrintedBatchForm";
+
+export type { RaffleAuditEntry } from "./model/types";
