@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { RaffleCancellationDialog } from "./RaffleCancellationDialog";
 import type { RaffleAction, RaffleView } from "../model/types";
 
 type Props = { raffle: RaffleView; pending: boolean; onAction: (action: RaffleAction, reason?: string) => void };
 export function RaffleControls({ raffle, pending, onAction }: Props) {
-	const [reason, setReason] = useState("");
+	const [cancelOpen, setCancelOpen] = useState(false);
 	const [confirmStart, setConfirmStart] = useState(false);
 	const last = raffle.extractions.at(-1);
 	const ended = raffle.status === "Finished" || raffle.status === "Cancelled";
@@ -79,22 +80,18 @@ export function RaffleControls({ raffle, pending, onAction }: Props) {
 					</button>
 				))}
 			{!ended && (
-				<details className="raffle-cancel-zone">
-					<summary>Cancelar sorteio</summary>
-					<label>
-						Motivo público do cancelamento
-						<textarea
-							rows={4}
-							placeholder="Descreva o motivo que será registrado na auditoria pública"
-							maxLength={500}
-							value={reason}
-							onChange={(e) => setReason(e.target.value)}
-						/>
-					</label>
-					<button className="danger" disabled={pending || !reason.trim()} onClick={() => onAction("cancel", reason)}>
-						Confirmar cancelamento
+				<div className="raffle-cancel-zone">
+					<button className="raffle-cancel-trigger" disabled={pending} onClick={() => setCancelOpen(true)}>
+						Cancelar sorteio
 					</button>
-				</details>
+				</div>
+			)}
+			{!ended && cancelOpen && (
+				<RaffleCancellationDialog
+					pending={pending}
+					onClose={() => setCancelOpen(false)}
+					onConfirm={(reason) => onAction("cancel", reason)}
+				/>
 			)}
 		</section>
 	);

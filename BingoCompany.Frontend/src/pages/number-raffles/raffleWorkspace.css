@@ -172,13 +172,17 @@
 	padding-top: 1.25rem;
 	margin-top: 0.25rem;
 }
-.raffle-cancel-zone summary {
+.raffle-cancel-trigger {
 	color: var(--muted);
+	background: transparent;
+	border-color: transparent;
+	padding: 0.5rem 0;
 	font-size: 0.85rem;
-	cursor: pointer;
 }
-.raffle-cancel-zone label {
-	margin: 1rem 0;
+.raffle-cancel-trigger:hover:not(:disabled) {
+	color: var(--text);
+	border-color: transparent;
+	text-decoration: underline;
 }
 .raffle-configuration-panel form > p:first-child {
 	color: var(--muted);
@@ -511,29 +515,6 @@
 	}
 }
 
-.raffle-cancel-zone label {
-	display: grid;
-	gap: 0.6rem;
-}
-.raffle-cancel-zone textarea {
-	width: 100%;
-	min-height: 7rem;
-	padding: 0.85rem 1rem;
-	border: 1px solid var(--line);
-	border-radius: 11px;
-	background: var(--bg);
-	color: var(--text);
-	font: inherit;
-	line-height: 1.5;
-	resize: vertical;
-}
-.raffle-cancel-zone textarea:focus-visible {
-	outline: 3px solid color-mix(in srgb, var(--primary) 42%, transparent);
-	outline-offset: 3px;
-}
-.raffle-cancel-zone > button {
-	width: 100%;
-}
 .raffle-batch-controls {
 	display: grid;
 	grid-template-columns: 9rem auto;
@@ -544,8 +525,8 @@
 	display: grid;
 	gap: 0.5rem;
 }
-.raffle-batch-controls input,
-.raffle-batch-controls button {
+.raffle-workspace .raffle-batch-controls input:not(.MuiInputBase-input),
+.raffle-workspace .raffle-batch-controls button {
 	height: 3.25rem;
 	margin: 0;
 }
